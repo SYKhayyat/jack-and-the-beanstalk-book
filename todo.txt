@@ -1,0 +1,7 @@
+1. Copyright page is a straneg size in preview, and shifts everything. and then, it randomly shifted everything to be landscape like the copyright. The PDF is not landscape.
+2. At least first time, it starts by waiting. Then, it starts by drawing one. Then, it tries to draw 20. and it saws 0 finished, 5 drawn, which is confusing.
+3. Your book is ready yanks you out of the fullscreen view.
+4. Sometimes (pg 5) the kid has a bobble-head and looks generic.
+5. Harp shrinks.
+6. The character still runs away from the beanstalk!
+7. the button should not be to replace a face, but to redraw page, and you can pick reasons.
