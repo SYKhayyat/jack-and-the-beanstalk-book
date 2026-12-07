@@ -23,6 +23,7 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
 import httpx
 import pytest
@@ -648,6 +649,29 @@ def test_the_business_model_math_is_the_write_up_math() -> None:
     shipped = business_model(PRODUCTS["square-hardcover"], 24, shipping_cents=500)
     assert shipped.charged_cents == 3499
     assert shipped.margin_cents == 1110 - (shipped.processing_cents - 117)
+
+    # The two write-ups print exactly these figures, so a change to the code
+    # that moves them fails here until the pages are updated too.
+    docs = Path(__file__).resolve().parent.parent / "docs"
+    model = (docs / "print-business-model.md").read_text(encoding="utf-8")
+    write_up = " ".join((docs / "print-write-up.md").read_text(encoding="utf-8").split())
+    assert "**1,110 (37.0%)** | **656 (36.5%)**" in model
+    assert "**1,889** | **1,143**" in model
+    assert "$18.89, for a **$11.10 (37.0%)** margin" in write_up
+    assert "$11.43, for a **$6.56 (36.5%)** margin" in write_up
+    for shipping, row in ((0, "| $0.00 |"), (499, "| $4.99 |"), (1299, "| $12.99 |")):
+        h = business_model(PRODUCTS["square-hardcover"], 24, shipping_cents=shipping)
+        s = business_model(PRODUCTS["letter-paperback"], 32, shipping_cents=shipping)
+        line = next(x for x in model.splitlines() if x.startswith(row))
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        assert cells[1:] == [
+            f"${h.charged_cents / 100:.2f}",
+            f"${h.margin_cents / 100:.2f}",
+            f"${s.charged_cents / 100:.2f}",
+            f"${s.margin_cents / 100:.2f}",
+        ], line
+        if shipping:
+            assert f"${s.margin_cents / 100:.2f}" in write_up
 
 
 def test_the_book_pdf_has_a_cover_copyright_story_end_and_back_cover(

@@ -1348,7 +1348,7 @@ warning line, never a failed book.
 | `LULU_SHIPPING_LEVEL` | `MAIL` | Lulu's shipping service for quotes and jobs: `MAIL`, `PRIORITY_MAIL`, `GROUND`, `EXPEDITED` or `EXPRESS`. The buyer pays exactly what Lulu quotes. |
 | `LULU_CONTACT_EMAIL` | *(empty)* | The operator's email on every print job, for Lulu's questions. Falls back to the address in `MAIL_FROM`. |
 
-The printed editions and their prices live in `app/services/print/products.py`, not in settings: an 8.5 × 8.5 in square or an 8.5 × 11 in US Letter book, hardcover casewrap at $29.99 or paperback perfect bound at $17.99, plus the shipping the provider quotes for the buyer's address, passed on at cost.
+The printed editions and their prices live in `app/services/print/products.py`, not in settings: an 8.5 × 8.5 in square, an 8.5 × 11 in US Letter or an 11 × 8.5 in wide book, hardcover casewrap at $29.99 or paperback perfect bound at $17.99, plus the shipping the provider quotes for the buyer's address, passed on at cost.
 
 `MAX_UPLOAD_MB` and `STORAGE_DIR` map to `MAX_UPLOAD_MB` and `STORAGE_DIR`.
 

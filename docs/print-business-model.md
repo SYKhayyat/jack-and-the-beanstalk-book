@@ -5,8 +5,8 @@ price plus the printer's shipping quote for their address, at cost.
 
 | Edition | Price |
 | --- | --- |
-| Hardcover casewrap, 8.5 × 8.5 in square or 8.5 × 11 in US Letter | **$29.99** |
-| Paperback perfect bound, 8.5 × 8.5 in square or 8.5 × 11 in US Letter | **$17.99** |
+| Hardcover casewrap, 8.5 × 8.5 in square, 8.5 × 11 in US Letter or 11 × 8.5 in wide | **$29.99** |
+| Paperback perfect bound, 8.5 × 8.5 in square, 8.5 × 11 in US Letter or 11 × 8.5 in wide | **$17.99** |
 
 The digital book keeps its own **$0.99** fee. Everything is paid from the
 wallet.
@@ -14,8 +14,9 @@ wallet.
 The code works in US cents (`app/services/print/products.py`,
 `app/services/print/pricing.py`). The test
 `tests/test_print_orders.py::test_the_business_model_math_is_the_write_up_math`
-checks the same arithmetic as this page, so the page and the code cannot
-drift apart.
+computes the same arithmetic from the code and checks that this page and
+`print-write-up.md` print its figures, so the pages and the code cannot drift
+apart.
 
 ## What one book is
 
@@ -24,9 +25,11 @@ bleed.
 
 * **The interior:** the copyright page, the 20 story pages, "The End" and the
   About Me page. That is 23 pages, made up with blank pages to the binding's
-  minimum and to an even count (A2). Hardcover needs at least 24 pages and
-  paperback at least 20, so today's book prints as **24 interior pages** in
-  either binding.
+  minimum and to an even count (A2). Hardcover needs at least 24 pages, so
+  a hardcover prints **24 interior pages**. Lulu's spec sheet says paperback
+  starts at 20, but the sandbox's file validation refused anything under 32
+  for these packages (checked 2026-11-15), so a paperback prints **32
+  interior pages**, the last nine blank.
 * **The cover:** one spread with the back cover, the spine and the front
   cover. Its size comes from Lulu's `/cover-dimensions/` for the real page
   count. Art whose shape differs from the trim is letterboxed on cream paper,
@@ -36,7 +39,7 @@ The buyer reviews the reading PDF. Approving it builds both print files from
 the same pages and records their SHA-256 hashes. A link the printer fetches
 names its hash, and serves nothing else (A3).
 
-## Cost per printed book (24 interior pages)
+## Cost per printed book (hardcover 24, paperback 32 interior pages)
 
 Lulu's wholesale prices for these packages (premium colour, 80# white coated
 paper, gloss cover) are a base fee per book plus 21.48¢ a page. The trim does
@@ -45,11 +48,11 @@ not change them.
 | Line | Hardcover | Paperback | Source |
 | --- | ---: | ---: | --- |
 | Generation | 158 | 158 | Measured average model spend for one book (Run 1 ledger). |
-| Printing | 1,614 | 732 | Lulu's base fee (1,098¢ hardcover / 216¢ paperback) + 24 × 21.48¢. |
+| Printing | 1,614 | 903 | Lulu's base fee (1,098¢ hardcover / 216¢ paperback) + 21.48¢ a page (24 hardcover / 32 paperback). |
 | Payment processing | 117 | 82 | Stripe's 2.9% + 30¢ on the price. |
-| **Total cost** | **1,889** | **972** | |
+| **Total cost** | **1,889** | **1,143** | |
 | Price | 2,999 | 1,799 | |
-| **Margin** | **1,110 (37.0%)** | **827 (46.0%)** | Share of the price. |
+| **Margin** | **1,110 (37.0%)** | **656 (36.5%)** | Share of the price. |
 
 The printing line is the planning figure. A real order is priced by Lulu's
 quote for the buyer's address (`/print-job-cost-calculations/`), and the quote
@@ -65,9 +68,9 @@ the larger charge.
 
 | Shipping quoted | Hardcover charged | Hardcover margin | Paperback charged | Paperback margin |
 | ---: | ---: | ---: | ---: | ---: |
-| $0.00 | $29.99 | $11.10 | $17.99 | $8.27 |
-| $4.99 | $34.98 | $10.96 | $22.98 | $8.12 |
-| $12.99 | $42.98 | $10.72 | $30.98 | $7.89 |
+| $0.00 | $29.99 | $11.10 | $17.99 | $6.56 |
+| $4.99 | $34.98 | $10.96 | $22.98 | $6.41 |
+| $12.99 | $42.98 | $10.72 | $30.98 | $6.18 |
 
 When the wallet is short, the top-up offer (A7) works from the quoted total,
 shipping included.

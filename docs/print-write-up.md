@@ -10,8 +10,8 @@ order is recorded locally instead.
 
 1. A book finishes, and its page offers **Order a printed copy**.
 2. **Read, then choose an edition.** The print page shows the reading PDF and
-   two choices: the shape (8.5 × 8.5 in square or 8.5 × 11 in US Letter) and
-   the binding (hardcover $29.99 or paperback $17.99). The owner presses
+   two choices: the shape (8.5 × 8.5 in square, 8.5 × 11 in US Letter or
+   11 × 8.5 in wide) and the binding (hardcover $29.99 or paperback $17.99). The owner presses
    **"I've reviewed this book — continue."**
 3. **Approval builds the print files** (A1). These are an interior at the
    edition's trim plus a 0.125 in bleed, and a separate cover spread sized by
@@ -53,7 +53,7 @@ anything is sent again.
 
 | File | What it holds |
 | --- | --- |
-| Interior | copyright page, 20 story pages, "The End", About Me, then blank pages up to the binding's minimum (24 hardcover, 20 paperback) and an even count (A2) |
+| Interior | copyright page, 20 story pages, "The End", About Me, then blank pages up to the binding's minimum (24 hardcover, 32 paperback) and an even count (A2) |
 | Cover | one spread: the About Me picture on the back, a plain spine, and the cover art with the title and **"starring &lt;child&gt;"** on the front |
 
 Pictures go in at full resolution. Art whose shape differs from the trim is
@@ -75,13 +75,32 @@ not a print link.
 
 ## The price
 
-See [`print-business-model.md`](print-business-model.md). For a 24-page book
-before shipping:
+See [`print-business-model.md`](print-business-model.md) for the full table.
+Before shipping:
 
-* hardcover $29.99, costing $18.89, for a **$11.10 (37.0%)** margin;
-* paperback $17.99, costing $9.72, for an **$8.27 (46.0%)** margin.
+* hardcover $29.99 (24 interior pages), costing $18.89, for a **$11.10
+  (37.0%)** margin;
+* paperback $17.99 (32 interior pages), costing $11.43, for a **$6.56
+  (36.5%)** margin.
 
-The buyer pays shipping at Lulu's price.
+How the price is built, step by step:
+
+1. **Printing** is Lulu's wholesale price for the package: a base fee
+   ($10.98 hardcover, $2.16 paperback) plus 21.48¢ a page. The trim does not
+   change it. The page count is the binding's minimum, since a book is 23
+   pages of content padded with blanks.
+2. **Generation** is the measured average model spend for one book (Run 1
+   ledger): $1.58.
+3. **Payment processing** is Stripe's 2.9% + 30¢ on what the buyer is charged.
+4. **Shipping** is Lulu's quote for the buyer's address minus the printing
+   line, charged at cost. It moves the margin only by Stripe's cut on it:
+   at $4.99 shipping the paperback margin is $6.41, at $12.99 it is $6.18.
+
+The figures above are planning numbers from Lulu's published spec sheet. A
+real order is priced by Lulu's quote, and the quote is stored on the order.
+`test_the_business_model_math_is_the_write_up_math` computes these figures
+from `app/services/print/` and fails if this page or the business-model page
+prints different ones.
 
 ## Why it is safe
 
@@ -105,6 +124,41 @@ payloads without a network call or a credential.
 
   Jobs then appear in the sandbox dashboard.
 - The app will not start with `PRINT_PROVIDER=lulu` unless both keys are set.
+
+## Validation: what was checked, and what was not
+
+**Checked against Lulu's sandbox (2026-11-15):**
+
+- The square and US Letter editions, in both bindings, passed Lulu's own
+  file validation (status NORMALIZED) at the edition's trim plus 0.125 in
+  bleed (audit 11-15, P2/P3).
+- Lulu's spec sheet says perfect bound starts at 20 pages; the sandbox's
+  validator refused anything under 32. The paperback minimum is 32 in the
+  code, and the price above is for 32 pages.
+- The cover spread is sized by Lulu's `/cover-dimensions/` for the real page
+  count, not by our own spine formula.
+
+**Checked before any order is sent:**
+
+- An approval exists and the reading PDF's hash still matches it.
+- The name and every printed About Me field pass the content screen.
+- The address is complete (with the phone number the carrier needs) and Lulu
+  can quote it; an address it cannot quote is refused before payment.
+- The wallet holds the quoted total, or the buyer tops up exactly the
+  difference.
+
+**Not yet checked:**
+
+- A full quote → place → job-in-dashboard run against the sandbox from the
+  deployed app. The tests cover it with `httpx.MockTransport`; the 11-15
+  audit stopped before pressing "continue".
+- The 11 × 8.5 in wide editions, added after that audit, have not been
+  through Lulu's file validation yet.
+- A physical proof copy. The sandbox prints nothing, so colour, the gloss
+  cover and the letterboxing on cream paper have not been seen on paper.
+- `docs/sample-book.pdf` shows the real layout and cover, but its twenty story
+  pages are the mock artist's labelled demo pictures. It was made offline so
+  that no image call was paid for.
 
 ## Verification
 
