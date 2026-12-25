@@ -451,8 +451,10 @@ class BookRunner:
         self._budget_rested: set[str] = set()
         self._retry_rested: set[str] = set()
         self._heartbeats: dict[str, asyncio.Task[None]] = {}
-        # Books whose job has written its last status and is only closing its
-        # books: an edit waits for them (`_settle`) rather than being refused.
+        # Books whose job is finalizing the book — from just before the last
+        # status is written until the job ends. An edit waits for them
+        # (`_settle`) rather than being refused, and a shutdown lets them finish
+        # (`close`) rather than cancelling the cost report away.
         self._finishing: set[str] = set()
         # Set by `close`: a job cancelled because the server is stopping is
         # paused for the next boot to resume, not failed.
@@ -673,10 +675,24 @@ class BookRunner:
         rather than torn down with the loop. Each one is left as it was —
         rendering, its finished pages kept — and the next boot resumes it
         (`recover`). Called once, from the app's lifespan.
+
+        A job that is past drawing and finalizing its book is not cancelled:
+        its final status may already be visible to a reader ("complete" or
+        "failed"), and what is left is bookkeeping — the cost alert (C4) and
+        the lease release. Cancelling there would lose the alert for a book
+        that already has its last status, so those jobs are given up to
+        `_SETTLE_SECONDS` to finish first.
         """
         self._stopping = True
         for beat in list(self._heartbeats.values()):
             beat.cancel()
+        finalizing = {
+            task
+            for book_id, task in list(self._active.items())
+            if book_id in self._finishing and not task.done()
+        }
+        if finalizing:
+            await asyncio.wait(finalizing, timeout=_SETTLE_SECONDS)
         tasks = list(self._tasks)
         for task in tasks:
             task.cancel()
@@ -2695,6 +2711,10 @@ class BookRunner:
         record = self._book_store.load_record(book_id)
         if record is None:
             return
+        # From here the final status becomes visible; the job's last steps (the
+        # cost alert, the lease release) still have to run, and a shutdown must
+        # wait for them instead of cancelling them away (`close`, `_settle`).
+        self._finishing.add(book_id)
         status = self._book_store.load_status(book_id) or {"pages": []}
         pages: list[dict[str, object]] = []
         for entry in cast("list[object]", status.get("pages", [])):
