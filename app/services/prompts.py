@@ -946,7 +946,8 @@ def build_figure_edit_prompt(
     or lit here: the scene already did all of that once, so the prompt only
     swaps who the child is (face, hair and every patch of visible skin) and
     says to keep everything else, the framing included, so the drawing blends
-    back where it came from. The moment is given only for the expression.
+    back where it came from. The page's feeling is given for the expression, or
+    the moment on a page that has none.
 
     A story with a costume keeps the stand-in's clothes, which are that
     costume already. A story whose outfit the visitor picks (Jack's) drew its
@@ -969,11 +970,14 @@ def build_figure_edit_prompt(
         star_look(settings, prompt_name, star_seen),
         _LIKENESS_EMPHASIS[settings.likeness_strength],
         *clothes,
-        figure["moment"].format(caption=page.formatted(subs).scene.caption),
     ]
+    # The caption names the page's other characters, and the model painted them
+    # into the crop (a second wolf). The feeling says what the face needs.
     if page.emotion:
         emotion = page.emotion.format(**subs)
         lines.append(figure["feeling"].format(emotion=emotion, name=prompt_name))
+    else:
+        lines.append(figure["moment"].format(caption=page.formatted(subs).scene.caption))
     if retry_faults:
         lines.append(figure["retry"].format(faults=fault_phrases(retry_faults)))
         lines.append(findings_line(retry_findings))
