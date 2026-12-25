@@ -35,7 +35,9 @@ MAX_EDGE_PIXELS = 1536
 # 24 MP cameras while keeping two concurrent decodes well inside a small
 # container; anything larger is still refused before allocation.
 MAX_INPUT_PIXELS = 25_000_000
-_ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "GIF"}
+# MPO is what many cameras and phones write into a ".JPG": an ordinary JPEG with
+# extra pictures behind it. The first frame is the photo.
+_ALLOWED_FORMATS = {"JPEG", "MPO", "PNG", "WEBP", "GIF"}
 
 
 class InvalidImage(ValueError):

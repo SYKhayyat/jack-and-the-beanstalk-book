@@ -40,6 +40,22 @@ class TestAcceptedUploads:
         assert decoded.media_type == expected_type
         assert decoded.suffix == "jpg"
 
+    def test_a_camera_mpo_jpeg_is_accepted_as_its_first_picture(self) -> None:
+        raw = io.BytesIO()
+        Image.new("RGB", (64, 48), (200, 30, 30)).save(
+            raw,
+            format="MPO",
+            save_all=True,
+            append_images=[Image.new("RGB", (64, 48), (30, 30, 200))],
+        )
+
+        decoded = decode_upload(raw.getvalue())
+
+        with Image.open(io.BytesIO(decoded.data)) as result:
+            assert result.format == "JPEG"
+            red, _, blue = result.convert("RGB").getpixel((10, 10))
+            assert red > blue
+
     def test_rgba_input_is_flattened(self) -> None:
         # A PNG with alpha would otherwise fail or render with a hole in it.
         buffer = io.BytesIO()
