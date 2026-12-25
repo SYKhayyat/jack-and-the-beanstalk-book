@@ -82,6 +82,18 @@ WALLET_MESSAGES = {
         "Your refund request is in. It goes back to the card that paid once "
         "the operator sends it."
     ),
+    "refund_sent": (
+        "Your refund has been sent back to the card. It can take a few days "
+        "to appear on your statement."
+    ),
+    "refund_pending": (
+        "We could not send the refund back just now. It is still pending, and "
+        "the operator will send it for you."
+    ),
+    "refund_failed": (
+        "The card refund could not be completed. Anything that was not sent "
+        "is back in your wallet; the refund request shows the details."
+    ),
     "nothing_to_refund": "There is nothing to refund right now.",
     "sharing_stopped": (
         "Every link to this book has stopped working. Make a new one to share it again."

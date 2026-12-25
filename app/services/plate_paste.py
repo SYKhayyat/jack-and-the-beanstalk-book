@@ -22,6 +22,10 @@ except where something was meant to change:
 * and, in a ring around the kept area, anything not near-identical to the
   plate, so a faint limb past a box is not ghosted by the plate behind it.
 
+What goes back is first moved to the drawing's tone (`_toned`): the model often
+warms or cools a whole sky, too little to count as a change, and the plate's
+own tone beside it showed as a hard-edged block.
+
 The seam is feathered. A final check compares the result with the drawing
 inside every figure box: if the paste touched a figure at all, the drawing is
 returned untouched instead. No image call is made: this is a few milliseconds
@@ -84,6 +88,12 @@ _RING = 4
 
 #: Feather of the seam, as a share of the picture's width.
 _FEATHER = 0.008
+
+#: How far round a cell (in grid cells) the drawing's tone is averaged, and the
+#: most (0-255, per channel) the plate is moved towards it. Wide enough that a
+#: moved lamp stays a restored lamp: only the soft, broad shift is carried over.
+_TONE_RADIUS = 12
+_MAX_TONE = 32
 
 #: Largest change (0-255, any channel) the paste may make to a pixel inside a
 #: figure's own box before the drawing is kept as drawn.
@@ -154,10 +164,52 @@ def paste_plate_back(
         .filter(ImageFilter.GaussianBlur(radius))
         .resize(picture.size, Image.Resampling.BILINEAR)
     )
-    result = Image.composite(picture, background, mask)
+    result = Image.composite(picture, _toned(background, picture, grid, change, texture), mask)
     if _touches(result, picture, boxes):
         return PasteResult(picture, pasted=False, restored=0.0, drift=drift, spared=True)
     return PasteResult(result, pasted=True, restored=restored, drift=drift)
+
+
+def _toned(
+    background: Image.Image,
+    picture: Image.Image,
+    grid: tuple[int, int],
+    change: Image.Image,
+    texture: Image.Image,
+) -> Image.Image:
+    """The plate shifted, smoothly from place to place, to the drawing's tone.
+
+    The shift at a point is the average of drawing minus plate round it, over
+    the cells that are not a real change (a figure says nothing about the sky).
+    """
+    colour, edges = change.tobytes(), texture.tobytes()
+    changed = bytes(
+        255 if c >= _STRONG_CHANGE or e >= _STRONG_TEXTURE else 0
+        for c, e in zip(colour, edges, strict=True)
+    )
+    blur = ImageFilter.BoxBlur(_TONE_RADIUS)
+    # The cells beside a change are partly it, so they are left out as well.
+    weight = ImageChops.invert(
+        Image.frombytes("L", grid, changed).filter(ImageFilter.MaxFilter(5))
+    )
+    total = weight.filter(blur).tobytes()
+    bands = []
+    for drawn, plate in zip(picture.split(), background.split(), strict=True):
+        small = [band.resize(grid, Image.Resampling.BOX) for band in (drawn, plate)]
+        # 128 is no shift; cells outside the weight count for nothing.
+        shift = ImageChops.subtract(*small, offset=128)
+        summed = ImageChops.multiply(shift, weight).filter(blur).tobytes()
+        field = bytes(
+            128 + max(-_MAX_TONE, min(_MAX_TONE, round(part * 255 / whole) - 128))
+            if whole
+            else 128
+            for part, whole in zip(summed, total, strict=True)
+        )
+        full = Image.frombytes("L", grid, field).resize(
+            plate.size, Image.Resampling.BILINEAR
+        )
+        bands.append(ImageChops.add(plate, full, offset=-128))
+    return Image.merge("RGB", bands)
 
 
 def _differences(

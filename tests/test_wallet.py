@@ -18,6 +18,7 @@ from app.services.wallet import (
     FUNDING_AMOUNTS_CENTS,
     REFUND_FAILED,
     REFUND_PROCESSED,
+    REFUND_REQUESTED,
     DuplicateTransaction,
     InsufficientFunds,
     RefundRequest,
@@ -163,6 +164,23 @@ def test_processing_the_same_refund_twice_sends_the_money_once(wallet: Wallet) -
     wallet.process_refund("me", request.id, stripe)
     again = wallet.process_refund("me", request.id, stripe)
     assert again.status == REFUND_PROCESSED
+    assert stripe.refunds == [("pi_cs_1", 1000)]
+
+
+def test_a_refund_kept_pending_after_a_failure_stays_reserved(wallet: Wallet) -> None:
+    fund(wallet, "me", 1000)
+    request = wallet.request_refund("me")
+    pending = wallet.process_refund(
+        "me", request.id, FakeStripe(fail=True), keep_pending_on_failure=True
+    )
+    assert pending.status == REFUND_REQUESTED
+    assert "card_declined" in pending.note
+    # The debit stays, so the money is still reserved for this refund.
+    assert wallet.balance_cents("me") == 0
+    # The operator's retry sends it once and completes the request.
+    stripe = FakeStripe()
+    processed = wallet.process_refund("me", request.id, stripe)
+    assert processed.status == REFUND_PROCESSED
     assert stripe.refunds == [("pi_cs_1", 1000)]
 
 

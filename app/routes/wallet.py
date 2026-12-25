@@ -171,6 +171,8 @@ def wallet_page(
             owner, kinds=kinds, book_id=book_id, limit=_HISTORY_PAGE_SIZE, offset=offset
         )
 
+    refunds = wallet.refund_requests(owner)
+    refund_by_reference = {f"refund-request:{item.id}": item for item in refunds}
     rows: list[dict[str, object]] = []
     for entry in entries:
         entry_book = _book_id(entry.reference)
@@ -180,9 +182,17 @@ def wallet_page(
             title = (stored.title if stored and stored.title else "") or _quoted_title(
                 entry.description
             )
+        description = entry.description
+        refund_request = (
+            refund_by_reference.get(entry.reference)
+            if entry.kind == KIND_REFUND and entry.reference
+            else None
+        )
+        if refund_request is not None and refund_request.status == REFUND_PROCESSED:
+            description = f"Refund sent back to the card — {format_cents(-entry.amount_cents)}"
         rows.append(
             {
-                "description": entry.description,
+                "description": description,
                 "kind": entry.kind,
                 "kind_label": _KIND_LABELS.get(entry.kind, entry.kind),
                 "amount_label": format_cents(entry.amount_cents),
@@ -254,7 +264,7 @@ def wallet_page(
                     "created_at": request_refund.created_at,
                     "note": request_refund.note,
                 }
-                for request_refund in wallet.refund_requests(owner)
+                for request_refund in refunds
             ],
             "payments_enabled": container.payments is not None,
         },
@@ -386,11 +396,13 @@ async def wallet_return(
 
 @router.post("/wallet/refund")
 async def refund(container: ContainerDep, session: CurrentSessionDep) -> RedirectResponse:
-    """Record a request for everything refundable, for the operator to send.
+    """Record a request for everything refundable, then send it back.
 
     The request debits the wallet immediately, so the same money cannot be
-    asked for twice while it waits. The operator processes refunds from
-    /admin/status; a failed send puts the money back (see `Wallet.process_refund`).
+    asked for twice while it waits. In Stripe test mode the refund is sent
+    through the same `process_refund` the operator's "Send back" button uses;
+    a live key keeps the operator's approval step. A failed send leaves the
+    request pending for the operator (see `Wallet.process_refund`).
     """
     owner = _owner(session)
     if container.payments is None:
@@ -405,6 +417,33 @@ async def refund(container: ContainerDep, session: CurrentSessionDep) -> Redirec
         request_refund.amount_cents,
         request_refund.id,
     )
+    if container.payments.test_mode:
+        # A sandbox key moves no real money, so the customer does not have to
+        # wait for the operator. This is the same `process_refund` the admin
+        # "Send back" route calls; it claims the request atomically, so a
+        # double click or a simultaneous operator press cannot send twice.
+        try:
+            outcome = await asyncio.to_thread(
+                container.wallet.process_refund,
+                owner,
+                request_refund.id,
+                container.payments,
+                keep_pending_on_failure=True,
+            )
+        except WalletError:
+            outcome = request_refund
+        if outcome.status == REFUND_PROCESSED:
+            logger.info(
+                "wallet.refund_sent owner=%s cents=%d id=%s",
+                owner,
+                request_refund.amount_cents,
+                request_refund.id,
+            )
+            return _back("refund_sent")
+        if outcome.status != REFUND_REQUESTED:
+            # A partial send failed safely: the unsent part is back in the
+            # wallet and the history states what happened.
+            return _back("refund_failed")
     # A refund waits for a human, and nothing else in the app asks for one, so
     # this line — at a level the operator's log keeps — is the notification
     # (W4). `/admin/status` says the same thing at the top of the page, because
@@ -415,7 +454,7 @@ async def refund(container: ContainerDep, session: CurrentSessionDep) -> Redirec
         request_refund.amount_cents,
         request_refund.id,
     )
-    return _back("refund_requested")
+    return _back("refund_pending" if container.payments.test_mode else "refund_requested")
 
 
 def cost_panel(container: Container, price_cents: int) -> dict[str, object]:

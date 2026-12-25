@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import shutil
+import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -427,6 +428,49 @@ def test_the_alert_can_be_turned_off(
         _book(client)
 
     assert not [r for r in caplog.records if "book.cost_alert" in r.getMessage()]
+
+
+def test_the_alert_is_written_before_a_shutdown_takes_the_job(
+    tmp_path: Path, schema_template: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A book that says complete is already over the line; stopping the app then
+    must not swallow the alert.
+
+    The status flips to complete inside the assembly thread, before the job's
+    last step — reading the ledger and writing `book.cost_alert`. A client that
+    stops as soon as it sees complete (a redeploy, or `_book` returning here)
+    used to cancel the job in that gap and lose the line. The ledger read is
+    held open until shutdown is under way, so the gap is there every time.
+    """
+    caplog.set_level(logging.ERROR, logger="app.services.book_runner")
+    ledger_open = threading.Event()
+    try:
+        with _site(
+            tmp_path,
+            schema_template,
+            image_call_cost_usd=PICTURE_USD,
+            book_cost_alert_cents=100,
+        ) as client:
+            runner = client.app.state.container.book_runner  # type: ignore[attr-defined]
+            costs = runner._costs
+            assert costs is not None
+            reading = costs.book_costs_microusd
+
+            def held(book_ids: list[str]) -> dict[str, int]:
+                ledger_open.wait(timeout=10)
+                return dict(reading(book_ids))
+
+            costs.book_costs_microusd = held  # type: ignore[method-assign]
+            book_id = _book(client)
+            # The page says complete; the alert is still waiting on the ledger,
+            # and the shutdown begins before the read is let through.
+            threading.Timer(0.2, ledger_open.set).start()
+    finally:
+        ledger_open.set()
+
+    alerts = [r.getMessage() for r in caplog.records if "book.cost_alert" in r.getMessage()]
+    assert len(alerts) == 1, alerts
+    assert book_id in alerts[0]
 
 
 def test_the_operator_status_page_names_the_books_over_the_line(

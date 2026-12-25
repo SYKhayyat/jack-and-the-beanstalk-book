@@ -414,6 +414,7 @@ function apply(payload) {
     if (reader.classList.contains("story-time")) {
       finishedWhileReading = true;
       document.getElementById("ready-note").hidden = false;
+      caption("Your book is ready — it opens when you leave story time.");
       return;
     }
     openFinishedBook();
@@ -439,9 +440,15 @@ function apply(payload) {
     // Idea 10: the operator stopped drawing, briefly. Nothing is lost and no
     // page needs pressing; the poll keeps running and the book carries on.
     caption("Drawing is paused for a moment. Everything drawn so far is kept — this book carries on by itself.");
-  } else if (payload.phase === "preparing") {
-    // Audit 11-15 S4: the wait before the first page starts is work too.
-    caption(withTimeLeft("Getting the pictures ready — the drawing starts in a moment.", payload));
+  } else if (waitingToDraw(state, payload)) {
+    // Audit 11-15 S4: the wait before the first page starts is work too. A new
+    // book is stored as plain "pending" until its job gets going, so that
+    // wait is named as preparing as well (todo 11-17 #2): it used to read
+    // "0 of 21 pictures ready" and said nothing about what was going on.
+    caption(
+      withTimeLeft("Getting the pictures ready — the drawing starts in a moment.", payload),
+      "Getting the pictures ready",
+    );
   } else if (payload.phase === "assembling") {
     caption("Every picture is drawn — putting the book together.");
   } else {
@@ -452,19 +459,50 @@ function apply(payload) {
     // One number, the one a reader can see: pictures ready of pictures in the
     // book. Pictures drawn and then turned down by the check, and how many
     // are at which stage, made "0 finished, 5 drawn" — true and confusing.
+    // The words in front of it name the stage the book is in, so a bar that
+    // is already moving while no picture is ready says why (todo 11-17 #2).
     // Resting is said only when nothing at all is in flight: a page being
     // drawn or checked is work, however long since the last one was accepted.
     const tally = `${done} of ${total} pictures ready`;
+    const stage = stageWords(stages);
     caption(
       withTimeLeft(
         isWorking(payload, inFlight) || quietPolls < RESTING_AFTER_POLLS
-          ? `Drawing your book — ${tally}.`
+          ? `${stage} — ${tally}.`
           : `${tally}. The pencil is resting for a moment — it picks up again on its own.`,
         payload,
       ),
+      `${stage} — ${tally}`,
     );
   }
   poll(0);
+}
+
+/**
+ * Whether the job is still getting ready to draw: the stored "pending" of a
+ * book whose job has not reached its first picture, and the "preparing" an
+ * edit reports while it reads the book's artwork and plan.
+ */
+function waitingToDraw(state, payload) {
+  if (payload.phase === "preparing") return true;
+  return payload.phase !== "paused" && payload.phase !== "assembling" && state === "pending";
+}
+
+/**
+ * The stage the drawings are in, in plain words (todo 11-17 #2). The pages run
+ * in parallel, so the words come from what is actually in flight: drawing a
+ * picture, checking one over, or both at once. The cover is named on its own
+ * because it is drawn first, alone, before the story pages start.
+ */
+function stageWords(stages) {
+  const pages = Object.entries(stages || {});
+  if (!pages.length) return "Drawing the pictures";
+  const drawing = pages.some(([, page]) => page.stage !== "reviewing");
+  const checking = pages.some(([, page]) => page.stage === "reviewing");
+  if (drawing && checking) return "Drawing and checking the pictures";
+  if (checking) return "Checking the pictures";
+  if (pages.length === 1 && Number(pages[0][0]) === 0) return "Drawing the cover";
+  return "Drawing the pictures";
 }
 
 /**
@@ -621,8 +659,11 @@ function setProgress(done, total, inFlight = []) {
   document.getElementById("progress-fill").style.width = `${100 * width}%`;
 }
 
-function caption(text) {
+/* The caption under the bar, and the same words as the bar's own value so a
+   screen reader hears the stage and the one count, never two counts. */
+function caption(text, valueText = text) {
   document.getElementById("progress-caption").textContent = text;
+  document.getElementById("progress-track").setAttribute("aria-valuetext", valueText);
 }
 
 /* --- editing ---------------------------------------------------------------------- */

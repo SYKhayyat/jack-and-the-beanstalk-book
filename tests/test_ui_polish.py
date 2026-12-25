@@ -107,3 +107,30 @@ def test_the_header_has_a_real_mark_and_an_account_menu() -> None:
     assert "user-menu" in layout
     assert 'href="/admin"' in layout
     assert "Sign out" in layout
+
+
+def test_the_ready_note_does_not_leave_story_time() -> None:
+    """todo 11-17 #3: "Your book is ready" reloaded the page, and a reload is
+    what throws a reader out of fullscreen.
+
+    A book that finishes while the reader is in story time is announced on the
+    bar and opens when they leave story time themselves; the reload comes only
+    after that branch has returned.
+    """
+    live = (STATIC / "book-live.js").read_text()
+    complete = live.split('if (state === "complete") {', 1)[1]
+    assert 'if (reader.classList.contains("story-time")) {' in complete
+    assert complete.index('reader.classList.contains("story-time")') < complete.index(
+        "openFinishedBook()"
+    ), "the finished book reloads before it checks for story time"
+    story_time = complete.split('if (reader.classList.contains("story-time")) {', 1)[1]
+    story_time = story_time.split("openFinishedBook();", 1)[0]
+    assert "finishedWhileReading = true;" in story_time
+    assert 'document.getElementById("ready-note").hidden = false;' in story_time
+    assert "return;" in story_time
+    # And leaving story time is what opens the finished book.
+    assert "if (!on && finishedWhileReading) openFinishedBook();" in live
+    # The note sits on the reader's own bar, which story time keeps on screen.
+    template = (TEMPLATES / "book.html").read_text()
+    bar = template.split('class="reader-bar"', 1)[1].split('class="reader-tools', 1)[0]
+    assert 'id="ready-note"' in bar

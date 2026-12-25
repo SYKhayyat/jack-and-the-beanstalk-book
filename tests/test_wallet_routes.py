@@ -41,12 +41,13 @@ class FakeStripe(PaymentProvider):
 
     name = "fake-stripe"
 
-    def __init__(self) -> None:
+    def __init__(self, *, test_mode: bool = False) -> None:
         self.checkouts: list[dict[str, object]] = []
         self.reads: list[str] = []
         self.sessions: dict[str, PaidCheckout] = {}
         self.refunds: list[tuple[str, int]] = []
         self.fail_refund = False
+        self.test_mode = test_mode
 
     def create_checkout(
         self,
@@ -435,6 +436,68 @@ def test_a_refund_is_requested_and_waits_for_the_operator(browser) -> None:
     page = client.get("/wallet").text
     assert "$0.00" in page
     assert "Waiting for the operator" in page
+
+
+def test_a_test_mode_refund_is_sent_back_immediately(browser) -> None:
+    """With a sandbox key the customer does not wait for the operator."""
+    client, stripe = browser
+    stripe.test_mode = True
+    session_id = paid_session(stripe, 1000)
+    client.get(f"/wallet/return?session_id={session_id}")
+
+    response = client.post("/wallet/refund", follow_redirects=False)
+    assert response.headers["location"].endswith("message=refund_sent")
+    assert stripe.refunds == [(f"pi_{session_id}", 1000)]
+    requests = client.app.state.container.wallet.refund_requests(SUB)  # type: ignore[attr-defined]
+    assert len(requests) == 1 and requests[0].status == "processed"
+
+    page = client.get("/wallet").text
+    assert "Sent back to the card" in page
+    assert "Refund sent back to the card" in page
+    assert "$0.00" in page
+
+    # A second click cannot send the same money twice.
+    again = client.post("/wallet/refund", follow_redirects=False)
+    assert again.headers["location"].endswith("message=nothing_to_refund")
+    assert stripe.refunds == [(f"pi_{session_id}", 1000)]
+
+
+def test_a_failed_test_mode_refund_stays_pending_for_the_operator(browser) -> None:
+    client, stripe = browser
+    stripe.test_mode = True
+    stripe.fail_refund = True
+    session_id = paid_session(stripe, 1000)
+    client.get(f"/wallet/return?session_id={session_id}")
+
+    response = client.post("/wallet/refund", follow_redirects=False)
+    assert response.headers["location"].endswith("message=refund_pending")
+    assert len(stripe.refunds) == 1
+    requests = client.app.state.container.wallet.refund_requests(SUB)  # type: ignore[attr-defined]
+    assert len(requests) == 1 and requests[0].status == "requested"
+    assert "card_declined" in requests[0].note
+
+    page = client.get("/wallet?message=refund_pending").text
+    assert "Waiting for the operator" in page
+    assert "It is still pending, and the operator will send it for you." in page
+    # The money was not credited back: the pending request still holds it.
+    assert "$0.00" in page
+
+
+def test_a_test_mode_refund_cannot_be_processed_again_by_the_operator(
+    settings, provider, stripe
+) -> None:
+    stripe.test_mode = True
+    with wallet_app(settings, provider, stripe, operator_sub=SUB) as (client, fake):
+        session_id = paid_session(fake, 1000)
+        client.get(f"/wallet/return?session_id={session_id}")
+        client.post("/wallet/refund")
+        assert fake.refunds == [(f"pi_{session_id}", 1000)]
+
+        refund_id = client.app.state.container.wallet.refund_requests(SUB)[0].id  # type: ignore[attr-defined]
+        client.post(f"/admin/refunds/{refund_id}/process")
+        assert fake.refunds == [(f"pi_{session_id}", 1000)]
+        page = client.get("/admin/status").text
+        assert "Sent back to the card" in page
 
 
 def test_with_nothing_in_the_wallet_a_book_is_refused_before_it_renders(browser) -> None:
