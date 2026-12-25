@@ -241,6 +241,9 @@
         <div class="photo-actions">
           <button type="button" class="button" id="face-camera">Take a photo</button>
           <label class="button file-button">Upload a photo<input type="file" class="visually-hidden" id="face-file" accept="image/jpeg,image/png,image/webp"></label>
+          {% if grader_sample_photo %}
+          <button type="button" class="button" id="face-sample">Use the sample photo</button>
+          {% endif %}
         </div>
         <video id="face-video" class="hidden" autoplay playsinline muted></video>
         <button type="button" class="button hidden" id="face-shutter">Take the picture</button>

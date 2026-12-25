@@ -10,7 +10,7 @@ from __future__ import annotations
 import hmac
 import logging
 
-from fastapi import APIRouter, Form, Request, Response
+from fastapi import APIRouter, Form, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
@@ -19,8 +19,10 @@ from app.grader import (
     GRADER_EMAIL,
     GRADER_NAME,
     GRADER_SUB,
+    is_grader_session,
+    sample_photo_bytes,
 )
-from app.routes.auth import SessionsDep, UserStoreDep
+from app.routes.auth import CurrentSessionDep, SessionsDep, UserStoreDep
 from app.services.user_store import User
 from app.sessions import SESSION_COOKIE
 
@@ -83,6 +85,24 @@ def grader_submit(
     )
     logger.info("grader.login_ok sub=%s", user.sub)
     return response
+
+
+@router.get("/api/grader/sample-photo")
+def sample_photo(request: Request, session: CurrentSessionDep) -> Response:
+    """The private sample JPEG, only for the AI Grader session.
+
+    Everyone else, and any deployment without a usable sample file, gets 404.
+    """
+    if not is_grader_session(session):
+        raise HTTPException(status_code=404, detail="No sample photo.")
+    data = sample_photo_bytes(request.app.state.settings)
+    if data is None:
+        raise HTTPException(status_code=404, detail="No sample photo.")
+    return Response(
+        content=data,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 def _render(request: Request, error: str, *, status_code: int = 200) -> Response:

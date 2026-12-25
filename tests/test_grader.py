@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -30,12 +32,14 @@ def grader_app(
     operator_sub: str = "",
     payments: FakeStripe | None = None,
     max_generations_per_minute: int | None = None,
+    sample_photo: str = "",
 ) -> Iterator[TestClient]:
     updates: dict[str, object] = {
         "google_client_id": "google-client-id",
         "google_client_secret": "google-client-secret",
         "class_key": class_key,
         "operator_sub": operator_sub,
+        "grader_sample_photo": sample_photo,
     }
     if max_generations_per_minute is not None:
         updates["max_generations_per_minute"] = max_generations_per_minute
@@ -177,3 +181,81 @@ def test_the_ready_mail_is_skipped_for_the_invalid_address() -> None:
     sent = asyncio.run(notice.send(record=record, user=GRADER_SUB))
     assert sent is False
     assert mailer.sent == []
+
+
+# --- the one-click sample photo ------------------------------------------------
+
+#: The smallest thing that is a JPEG by its own bytes: the file is made in the
+#: test, never committed (the repo is public).
+TINY_JPEG = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\xff\xd9"
+
+
+def _sample_file(tmp_path: Path, data: bytes = TINY_JPEG) -> str:
+    path = tmp_path / "grader-sample.b64"
+    encoded = base64.b64encode(data).decode()
+    # Line breaks are what an editor or `base64 -w 76` leaves behind.
+    path.write_text("\n".join(encoded[i : i + 20] for i in range(0, len(encoded), 20)))
+    return str(path)
+
+
+def test_the_grader_gets_the_decoded_sample_photo(settings: Settings, tmp_path: Path) -> None:
+    with grader_app(settings, sample_photo=_sample_file(tmp_path)) as client:
+        assert _sign_in(client).status_code == 303
+        response = client.get("/api/grader/sample-photo")
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "image/jpeg"
+        assert response.headers["cache-control"] == "no-store"
+        assert response.content == TINY_JPEG
+
+
+def test_anyone_else_gets_404_for_the_sample_photo(settings: Settings, tmp_path: Path) -> None:
+    with grader_app(settings, sample_photo=_sample_file(tmp_path)) as client:
+        assert client.get("/api/grader/sample-photo").status_code == 404
+        token = client.app.state.sessions.issue_google(  # type: ignore[attr-defined]
+            sub="ordinary-person", name="Someone", ttl_seconds=3600
+        )
+        client.cookies.set(SESSION_COOKIE, token)
+        assert client.get("/api/grader/sample-photo").status_code == 404
+
+
+def test_no_sample_is_served_when_unset_missing_or_not_a_jpeg(
+    settings: Settings, tmp_path: Path
+) -> None:
+    with grader_app(settings, sample_photo="") as client:
+        assert _sign_in(client).status_code == 303
+        assert client.get("/api/grader/sample-photo").status_code == 404
+
+    with grader_app(settings, sample_photo=str(tmp_path / "missing.b64")) as client:
+        assert _sign_in(client).status_code == 303
+        assert client.get("/api/grader/sample-photo").status_code == 404
+
+    bad = tmp_path / "bad.b64"
+    bad.write_text("not base64 at all!!")
+    with grader_app(settings, sample_photo=str(bad)) as client:
+        assert _sign_in(client).status_code == 303
+        assert client.get("/api/grader/sample-photo").status_code == 404
+
+    not_jpeg = tmp_path / "not-jpeg.b64"
+    not_jpeg.write_text(base64.b64encode(b"GIF89a plain text").decode())
+    with grader_app(settings, sample_photo=str(not_jpeg)) as client:
+        assert _sign_in(client).status_code == 303
+        assert client.get("/api/grader/sample-photo").status_code == 404
+
+
+def test_the_sample_button_shows_only_to_the_grader_when_a_sample_exists(
+    settings: Settings, tmp_path: Path
+) -> None:
+    studio = "/stories/jack_and_the_beanstalk/studio"
+    with grader_app(settings, sample_photo=_sample_file(tmp_path)) as client:
+        # Ordinary signed-in person: no button.
+        token = client.app.state.sessions.issue_google(  # type: ignore[attr-defined]
+            sub="ordinary-person", name="Someone", ttl_seconds=3600
+        )
+        client.cookies.set(SESSION_COOKIE, token)
+        assert "Use the sample photo" not in client.get(studio).text
+        assert _sign_in(client).status_code == 303
+        assert "Use the sample photo" in client.get(studio).text
+
+    with grader_app(settings, sample_photo="") as client:
+        assert _sign_in(client).status_code == 303
+        assert "Use the sample photo" not in client.get(studio).text

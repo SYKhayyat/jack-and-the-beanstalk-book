@@ -70,6 +70,9 @@
           <span data-role="upload-label">Upload a photo</span>
           <input type="file" class="visually-hidden" accept="image/jpeg,image/png,image/webp" data-role="file">
         </label>
+        {% if grader_sample_photo %}
+        <button type="button" class="button big" data-action="sample">Use the sample photo</button>
+        {% endif %}
       </div>
       <p class="tip">A bright, face-on photo works best.</p>
 

@@ -68,6 +68,9 @@ _OPEN_PATHS = frozenset(
         "/auth/callback",
         # What is kept and for how long is a question asked before signing in.
         "/privacy",
+        # The AI Grader's sample photo answers 404 to anyone else; unsigned
+        # visitors must reach it to get that 404 rather than a 401.
+        "/api/grader/sample-photo",
     }
 )
 # Prefixes that stay open: the static assets the login page needs, and the

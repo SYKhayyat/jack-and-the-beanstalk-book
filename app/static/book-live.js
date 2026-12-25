@@ -5,7 +5,7 @@
    it. The page you are on lives in the URL (#cover, #page-7, #about), so a
    reload or a second tab lands on the same spread. */
 
-import { createBookClient } from "./api.js";
+import { createBookClient, fetchSamplePhoto } from "./api.js";
 import { createCameraSource, isTouchDevice } from "./photo.js";
 import { preparePhoto } from "./downscale.js";
 import { createReaderLayout } from "./reader-layout.js";
@@ -881,6 +881,14 @@ function wirePhotoPicker() {
     const file = fileInput.files?.[0];
     fileInput.value = "";
     if (file) setPhoto(file);
+  });
+  document.querySelector("#face-sample")?.addEventListener("click", async () => {
+    try {
+      setPhoto(await fetchSamplePhoto());
+      tell("");
+    } catch (error) {
+      tell(error.message || "The sample photo isn't available.");
+    }
   });
   document.getElementById("face-camera").addEventListener("click", async () => {
     if (isTouchDevice()) {

@@ -338,6 +338,14 @@ class Settings(BaseSettings):
             "never logged or rendered."
         ),
     )
+    grader_sample_photo: str = Field(
+        default="",
+        description=(
+            "Path to a private file holding base64 of a JPEG, served to the AI "
+            "Grader session as a one-click sample photo. Empty, missing or "
+            "unreadable means no sample is offered."
+        ),
+    )
 
     # --- sign-in (Google OAuth) ---
     google_client_id: str = Field(

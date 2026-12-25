@@ -33,6 +33,13 @@ async function deleteResource(url) {
   return response.status !== 404;
 }
 
+/* The AI Grader account's one-click sample photo. 404 for everyone else. */
+export async function fetchSamplePhoto() {
+  const response = await fetch("/api/grader/sample-photo", { cache: "no-store" });
+  if (!response.ok) throw requestError("No sample photo is available.", response.status);
+  return response.blob();
+}
+
 /* A draft's images live under /media for its 24-hour life. */
 export function draftImageUrl(generationId, stem = "cartoon") {
   return `/media/${generationId}/${stem}`;

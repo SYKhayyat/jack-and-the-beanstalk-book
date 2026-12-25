@@ -23,6 +23,7 @@ from fastapi.templating import Jinja2Templates
 
 from app.container import Container
 from app.dependencies import ContainerDep
+from app.grader import is_grader_session, sample_photo_available
 from app.models import (
     ApparentAge,
     Expression,
@@ -176,6 +177,9 @@ def studio(
             "backgrounds": choices_for(PortraitBackground),
             "rejection_reasons": _rejection_reasons(),
             "max_upload_mb": container.settings.max_upload_mb,
+            "grader_sample_photo": bool(
+                is_grader_session(session) and sample_photo_available(container.settings)
+            ),
             "can_remember": bool(owner),
             "child_profile": (
                 {
@@ -301,6 +305,9 @@ def book_page(
             # reader measures it); CSS takes "4 / 3".
             "art_ratio": record.settings.aspect_ratio.value.replace(":", " / "),
             "book_gender": record.settings.photo_gender.value,
+            "grader_sample_photo": bool(
+                is_grader_session(session) and sample_photo_available(container.settings)
+            ),
             "story_pages": len(rendered),
             # Each picture is bought as it is drawn; only a deployment that
             # charges has a price to name (the book's own fee was taken once).

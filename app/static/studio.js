@@ -15,7 +15,7 @@
    visit only; after a reload a retry fetches the stored original back from
    its draft, so nobody has to upload twice. */
 
-import { createStudioClient, draftImageUrl } from "./api.js";
+import { createStudioClient, draftImageUrl, fetchSamplePhoto } from "./api.js";
 import { createCameraSource, isTouchDevice } from "./photo.js";
 import { preparePhoto, UnreadableImageError } from "./downscale.js";
 import { forgetDraft, loadDraft, saveDraft } from "./studio-draft.js";
@@ -118,6 +118,7 @@ function wireSection(key, el) {
     event.target.value = "";
     if (file) void acceptPhoto(key, file);
   });
+  action(el, "sample")?.addEventListener("click", () => void useSamplePhoto(key));
   action(el, "comic").addEventListener("click", () => void makeComic(key));
   action(el, "retry").addEventListener("click", () => {
     const reasons = Array.from(
@@ -405,6 +406,15 @@ function renderSummary(key) {
 }
 
 /* --- photos ---------------------------------------------------------------- */
+
+/* The AI Grader account's one-click photo: the same flow as a picked file. */
+async function useSamplePhoto(key) {
+  try {
+    await acceptPhoto(key, await fetchSamplePhoto());
+  } catch (error) {
+    showMessage(key, friendlyError(error, "The sample photo isn't available."), true);
+  }
+}
 
 async function acceptPhoto(key, blob) {
   try {

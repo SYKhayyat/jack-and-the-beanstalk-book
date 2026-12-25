@@ -73,6 +73,11 @@ services:
       - key: CLASS_KEY
         sync: false
 
+      # Private file holding base64 of a JPEG, served as the AI Grader
+      # account's one-click sample photo. Empty or missing means none is shown.
+      - key: GRADER_SAMPLE_PHOTO
+        value: /etc/secrets/grader-sample.b64
+
       # Google sign-in. With both of these set, Google is the only way in and
       # every visitor's books are theirs alone. Create the client in the
       # Google Cloud console — docs/google-oauth-setup.md has the click-by-

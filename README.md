@@ -1324,6 +1324,7 @@ warning line, never a failed book.
 | `APP_PASSWORD` | *(empty)* | The local-dev fallback: shared password required when no Google client is configured. Both unset means the app is open. |
 | `OPERATOR_SUB` | *(empty)* | Who may use `/admin`: comma-separated Google `sub` values and/or account emails. Empty disables the admin screens. |
 | `CLASS_KEY` | *(empty)* | The class key that signs the fixed AI Grader test account in at `/grader`. Empty means `/grader` signs nobody in. Environment only, never committed or rendered. |
+| `GRADER_SAMPLE_PHOTO` | *(empty)* | Path to a private file holding base64 of a JPEG, served to the AI Grader session as a one-click sample photo. Empty, missing or unreadable means no sample is offered. |
 | `MAX_UPLOAD_MB` | `10` | Enforced before decoding |
 | `GENERATION_TIMEOUT_SECONDS` | `600` | One budget per request: queue + model call. Also applied to the provider's HTTP client. |
 | `MAX_CONCURRENT_GENERATIONS` | `2` | Admission control per process. Beyond this, requests queue and then get 429. |
