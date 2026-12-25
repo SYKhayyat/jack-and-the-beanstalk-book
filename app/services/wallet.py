@@ -615,9 +615,22 @@ class Wallet:
         return request
 
     def process_refund(
-        self, owner: str, refund_id: str, provider: PaymentProvider
+        self,
+        owner: str,
+        refund_id: str,
+        provider: PaymentProvider,
+        *,
+        keep_pending_on_failure: bool = False,
     ) -> RefundRequest:
-        """Send a requested refund through Stripe, one funding payment at a time."""
+        """Send a requested refund through Stripe, one funding payment at a time.
+
+        With `keep_pending_on_failure`, a failure before any money reached the
+        card puts the request back in the operator's queue rather than failing
+        it. The debit stays in the ledger, so the money is still reserved and
+        the operator's retry can send it exactly once. A partial failure (one
+        funding payment sent, the next refused) still takes the safe path: the
+        unsent part returns to the wallet and the request is marked failed.
+        """
         request = self._store.get_refund(refund_id)
         if request is None or request.owner != owner:
             raise WalletError("No refund request with that id.")
@@ -644,6 +657,23 @@ class Wallet:
             if outstanding > 0:
                 raise WalletError("Stripe had no funding payment left to refund that amount.")
         except Exception as exc:
+            if keep_pending_on_failure and not refund_ids:
+                # Nothing reached the card. Leave the request pending for the
+                # operator and keep the debit: the money is still reserved.
+                self._store.finish_refund(
+                    refund_id,
+                    status=REFUND_REQUESTED,
+                    provider_refund_ids=(),
+                    note=_safe_note(exc),
+                )
+                logger.warning(
+                    "wallet.refund_pending owner=%s id=%s reason=%s",
+                    owner,
+                    refund_id,
+                    type(exc).__name__,
+                )
+                pending = self._store.get_refund(refund_id)
+                return pending if pending is not None else request
             # Only the part that never reached the card goes back. When the
             # first funding payment refunded and the second was refused,
             # reversing the whole request would credit the first half twice.
