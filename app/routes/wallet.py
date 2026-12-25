@@ -189,10 +189,7 @@ def wallet_page(
             else None
         )
         if refund_request is not None and refund_request.status == REFUND_PROCESSED:
-            description = (
-                "Refund sent back to the card — "
-                f"{format_cents(-entry.amount_cents)}"
-            )
+            description = f"Refund sent back to the card — {format_cents(-entry.amount_cents)}"
         rows.append(
             {
                 "description": description,
