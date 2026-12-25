@@ -46,6 +46,7 @@ from app.routes import (
     book,
     book_media,
     child_profile,
+    grader,
     media,
     print_orders,
     share,
@@ -346,6 +347,7 @@ def create_app(
     app.include_router(print_orders.router)
     app.include_router(share.router)
     app.include_router(auth.router)
+    app.include_router(grader.router)
     # Operator-only, and hidden from the schema: the review screen is not part
     # of the visitor-facing app, and every route in it 404s for anybody who is
     # not the configured operator.
@@ -475,6 +477,7 @@ def _configure_logging(settings: Settings) -> None:
             settings.gemini_api_key,
             settings.agnes_api_key,
             settings.app_password,
+            settings.class_key,
             # The OAuth client secret and the session key: the one gets pasted
             # whole into a dashboard, the other is the signing key of every
             # session in the deployment. Neither may appear in a log line.

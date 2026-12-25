@@ -330,6 +330,14 @@ class Settings(BaseSettings):
             "every generation costs money."
         ),
     )
+    class_key: str = Field(
+        default="",
+        description=(
+            "The class key that signs the fixed AI Grader test account in at "
+            "/grader. Empty means /grader signs nobody in. Environment only, "
+            "never logged or rendered."
+        ),
+    )
 
     # --- sign-in (Google OAuth) ---
     google_client_id: str = Field(
@@ -823,6 +831,10 @@ class Settings(BaseSettings):
         empty configuration makes nobody the operator — the admin screens then
         answer their usual 404, so a deployment cannot accidentally open them.
         """
+        from app.grader import is_grader_identity
+
+        if is_grader_identity(sub=sub, email=email):
+            return False
         email_folded = email.strip().casefold()
         sub = sub.strip()
         for value in self.operator_ids:

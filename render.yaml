@@ -68,6 +68,11 @@ services:
       - key: APP_PASSWORD
         sync: false
 
+      # The class key for the /grader sign-in. Empty signs nobody in. Pasted
+      # into the dashboard, never committed.
+      - key: CLASS_KEY
+        sync: false
+
       # Google sign-in. With both of these set, Google is the only way in and
       # every visitor's books are theirs alone. Create the client in the
       # Google Cloud console — docs/google-oauth-setup.md has the click-by-

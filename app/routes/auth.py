@@ -61,6 +61,7 @@ router = APIRouter(tags=["auth"])
 _OPEN_PATHS = frozenset(
     {
         "/login",
+        "/grader",
         "/healthz",
         "/favicon.ico",
         "/auth/google/login",
@@ -378,11 +379,10 @@ def install_auth_gate(app: FastAPI, gate: AuthGate) -> None:
             return await call_next(request)
 
         token = request.cookies.get(SESSION_COOKIE)
-        if settings.google_enabled:
-            session = app.state.sessions.read(token)
-            if session is not None and session.is_person:
-                return await call_next(request)
-        elif gate.session_from_cookie(token) is not None:
+        session = app.state.sessions.read(token)
+        if session is not None and session.is_person:
+            return await call_next(request)
+        if not settings.google_enabled and gate.session_from_cookie(token) is not None:
             return await call_next(request)
 
         return _refuse(request)

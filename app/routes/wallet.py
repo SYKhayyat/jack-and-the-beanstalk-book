@@ -51,6 +51,7 @@ from app.services.wallet import (
     KIND_PRINT_REFUND,
     KIND_REFUND,
     KIND_REFUND_REVERSAL,
+    KIND_TEST_CREDIT,
     REFUND_FAILED,
     REFUND_PROCESSED,
     REFUND_PROCESSING,
@@ -82,6 +83,7 @@ _KIND_FILTERS = (
     (KIND_PRINT_REFUND, "Returned print orders"),
     (KIND_REFUND, "Refunds"),
     (KIND_REFUND_REVERSAL, "Adjustments"),
+    (KIND_TEST_CREDIT, "Test credit"),
 )
 _KIND_LABELS = dict(_KIND_FILTERS)
 

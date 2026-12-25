@@ -127,6 +127,10 @@ KIND_PRINT = "print"
 KIND_PRINT_REFUND = "print_refund"
 KIND_REFUND = "refund"
 KIND_REFUND_REVERSAL = "refund_reversal"
+#: Test credit for the fixed class account: spendable like a top-up, but not a
+#: card payment, so it is never refundable to a card and never enters the
+#: funding payments a refund is sent against.
+KIND_TEST_CREDIT = "test_credit"
 
 REFUND_REQUESTED = "requested"
 REFUND_PROCESSING = "processing"
@@ -343,6 +347,22 @@ class Wallet:
             )
 
     # --- funding ---------------------------------------------------------------
+
+    def ensure_test_credit(self, owner: str, *, target_cents: int) -> WalletTransaction | None:
+        """Top a test account up to `target_cents` with non-refundable credit."""
+        with self._lock:
+            gap = target_cents - self._store.balance_cents(owner)
+            if gap <= 0:
+                return None
+            transaction = self._store.add(
+                owner=owner,
+                amount_cents=gap,
+                kind=KIND_TEST_CREDIT,
+                description=f"Test credit — {format_cents(gap)}",
+                reference=f"test-credit:{uuid.uuid4().hex}",
+            )
+        logger.info("wallet.test_credit owner=%s cents=%d", owner, gap)
+        return transaction
 
     def fund(
         self,

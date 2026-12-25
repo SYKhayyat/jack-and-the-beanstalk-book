@@ -25,6 +25,7 @@ import asyncio
 import logging
 from datetime import UTC, datetime, timedelta
 
+from app.grader import is_undeliverable_address
 from app.services.book_store import BookRecord
 from app.services.mailer import Mailer
 from app.services.user_store import UserStore
@@ -99,6 +100,11 @@ class BookReadyNotice:
         address = (person.email if person else "").strip()
         if not address:
             logger.info("book.ready_mail_skipped book=%s reason=no_address", record.book_id)
+            return False
+        if is_undeliverable_address(address):
+            logger.info(
+                "book.ready_mail_skipped book=%s reason=invalid_domain", record.book_id
+            )
             return False
         subject, text = ready_mail(
             record,

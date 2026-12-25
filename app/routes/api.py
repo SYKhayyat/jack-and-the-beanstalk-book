@@ -21,6 +21,7 @@ from app.errors import (
     ServerBusy,
     WorkPaused,
 )
+from app.grader import is_grader_session
 from app.models import (
     REJECTION_LABELS,
     ApparentAge,
@@ -142,7 +143,10 @@ async def cartoonify(
     raw = await _read_upload(photo, container)
     # The brake comes first: a request refused for being over this minute's
     # allowance never touches the wallet, so there is nothing to give back.
-    _check_generation_rate(request, container, tokens=settings.candidates)
+    # The fixed class account is exempt so repeated reviews are not blocked.
+    limited = not is_grader_session(session)
+    if limited:
+        _check_generation_rate(request, container, tokens=settings.candidates)
     # A portrait is a purchase like any other picture: its price is taken before
     # the model is asked, so an account that cannot pay draws nothing. The
     # reference comes back so unused candidates can be returned to the wallet.
@@ -154,7 +158,8 @@ async def cartoonify(
     except PaymentRequired:
         # Refused for money: the images were never drawn, so give the minute's
         # allowance back rather than charging the next attempt for both.
-        container.rate_limiter.refund(_client_key(request), settings.candidates)
+        if limited:
+            container.rate_limiter.refund(_client_key(request), settings.candidates)
         raise
     pipeline = container.pipeline
     budget = container.settings.generation_timeout_seconds
@@ -177,7 +182,8 @@ async def cartoonify(
         # Neither path reached the provider (the image failed to decode, or the
         # gate refused the request before any call), so the admission and the
         # money are both returned in full.
-        container.rate_limiter.refund(_client_key(request), settings.candidates)
+        if limited:
+            container.rate_limiter.refund(_client_key(request), settings.candidates)
         await asyncio.to_thread(
             _refund_portrait, container, owner, portrait_charge, settings.candidates
         )
@@ -187,7 +193,8 @@ async def cartoonify(
     # than were provisioned; charge only the images actually produced.
     unused = settings.candidates - len(draft.candidates)
     if unused > 0:
-        container.rate_limiter.refund(_client_key(request), unused)
+        if limited:
+            container.rate_limiter.refund(_client_key(request), unused)
         await asyncio.to_thread(_refund_portrait, container, owner, portrait_charge, unused)
     await asyncio.to_thread(
         container.portraits.record_draw, draft, user_id=_user_id(session), rejection=feedback

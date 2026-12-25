@@ -112,9 +112,9 @@ def operator_or_404(container: Container, session: CurrentSessionDep) -> str:
     settings = container.settings
     if session is None:
         raise HTTPException(status_code=404, detail="Not Found")
-    if session.sub and session.sub in settings.operator_ids:
-        return session.sub
-    if session.email and settings.is_operator_identity(email=session.email):
+    if settings.is_operator_identity(sub=session.sub, email=session.email):
+        if session.sub and session.sub in settings.operator_ids:
+            return session.sub
         return session.email
     raise HTTPException(status_code=404, detail="Not Found")
 

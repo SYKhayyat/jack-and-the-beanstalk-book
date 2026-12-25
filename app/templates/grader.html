@@ -1,0 +1,29 @@
+{% extends "_layout.html" %}
+{% block title %}Class sign-in — Storybook Studio{% endblock %}
+{% block body_attrs %}data-page="signed-out"{% endblock %}
+{% block main_class %}page landing{% endblock %}
+{% block content %}
+  <section class="landing-hero" aria-labelledby="grader-title">
+    <div class="landing-copy">
+      <p class="eyebrow"><span aria-hidden="true">✦</span> Class review</p>
+      <h1 id="grader-title">Sign in as <span class="hero-accent">AI Grader</span></h1>
+      <p class="landing-lede">
+        Enter the class key to open the studio. This signs in the class's
+        reviewer account, with an ordinary account's access.
+      </p>
+
+      {% if error %}
+      <p class="landing-error" role="alert">{{ error }}</p>
+      {% endif %}
+
+      <form id="grader-form" class="landing-signin" method="post" action="/grader">
+        <div class="password-row">
+          <label class="visually-hidden" for="class_key">Class key</label>
+          <input type="password" id="class_key" name="class_key" autocomplete="off"
+                 placeholder="Class key" autofocus required>
+          <button type="submit" class="button primary">Sign in</button>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endblock %}

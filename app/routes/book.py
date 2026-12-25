@@ -49,6 +49,7 @@ from app.errors import (
     UnknownBook,
     WorkPaused,
 )
+from app.grader import is_grader_session
 from app.models import (
     AboutMe,
     AboutPhotoChoice,
@@ -290,6 +291,7 @@ async def start_book(
     # identity to file under, and the book stays unowned.
     user_id = _user_id(session)
 
+    limited = not is_grader_session(session)
     record, reused = await asyncio.to_thread(
         _start_or_reuse,
         container,
@@ -301,6 +303,7 @@ async def start_book(
         settings,
         edition,
         chosen_format,
+        limited,
     )
     book_id = record.book_id
     if reused:
@@ -327,7 +330,7 @@ async def start_book(
         await container.book_runner.start(
             record,
             characters,
-            lambda: container.rate_limiter.allow(client_key, 1),
+            (lambda: container.rate_limiter.allow(client_key, 1)) if limited else None,
         )
     except UnknownGeneration:
         # Clean the half-created book so no zombie id is left discoverable.
@@ -364,6 +367,7 @@ def _start_or_reuse(
     settings: CartoonSettings,
     edition: StoryEdition,
     book_format: BookFormat,
+    rate_limited: bool = True,
 ) -> tuple[BookRecord, bool]:
     """The book this request already started, or a newly recorded one.
 
@@ -404,7 +408,8 @@ def _start_or_reuse(
                     record = replace(record, book_format=book_format)
                 return record, True
         _require_funds(container, user_id)
-        _check_rate(client_key, container)
+        if rate_limited:
+            _check_rate(client_key, container)
         book_id = uuid.uuid4().hex
         container.book_store.save_record(
             book_id=book_id,
@@ -558,7 +563,11 @@ async def edit_book(
     await _refuse_if_paused(container, "A new picture")
     await asyncio.to_thread(_require_picture_funds, container, user_id)
     payment = _picture_payment(container, user_id, book_id=book_id)
-    charge = lambda: container.rate_limiter.allow(_client_key(request), 1)  # noqa: E731
+    charge = (
+        None
+        if is_grader_session(session)
+        else lambda: container.rate_limiter.allow(_client_key(request), 1)
+    )
 
     if action == "cover":
         await container.book_runner.start_edit(
