@@ -53,7 +53,10 @@ if TYPE_CHECKING:
 
 __all__ = [
     "FAULTS",
+    "MEDIUM_FAULTS",
     "MINOR_FAULTS",
+    "SEVERE_FAULTS",
+    "SMALL_FAULTS",
     "GeminiWebReviewer",
     "ImageReviewer",
     "OpenAIReviewer",
@@ -94,6 +97,25 @@ FAULTS: tuple[str, ...] = (
 #: "missing_item" included: it is checked only against the page's `must_show`,
 #: the things its words name, so a parent would see it (audit 11-15 I9).
 MINOR_FAULTS: frozenset[str] = frozenset({"wrong_counts", "other"})
+
+#: How bad each fault is for the redraw time limit (`page_attempts.py`): the
+#: worse the kept picture, the longer its next attempt is allowed to take. The
+#: three sets partition `FAULTS`; any other name (tier 1's mechanical faults,
+#: unknown to a tier-2 verdict) is treated as severe.
+SEVERE_FAULTS: frozenset[str] = frozenset(
+    {
+        "deformed",
+        "extra_person",
+        "face_obscured",
+        "text_in_image",
+        "frightening",
+        "collage",
+    }
+)
+MEDIUM_FAULTS: frozenset[str] = frozenset(
+    {"likeness", "missing_character", "wrong_moment", "wrong_place"}
+)
+SMALL_FAULTS: frozenset[str] = frozenset({"missing_item", "wrong_counts", "other"})
 
 
 def verdict_passes(score: int, faults: tuple[str, ...]) -> bool:

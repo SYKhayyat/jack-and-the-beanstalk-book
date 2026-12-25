@@ -398,6 +398,47 @@ class Settings(BaseSettings):
             "attempt always runs. 0 turns the deadline off."
         ),
     )
+    redraw_weight_severe: float = Field(
+        default=1.0,
+        ge=0,
+        le=10,
+        description=(
+            "Seconds allowed per point missing from a kept picture's score when "
+            "its worst fault is severe: deformed, extra_person, face_obscured, "
+            "text_in_image, frightening or collage (A1's redraw limit). The "
+            "allowance is (100 - score) * weight; below REDRAW_MIN_SECONDS the "
+            "redraw is not started, except that a severe fault always gets at "
+            "least the minimum."
+        ),
+    )
+    redraw_weight_medium: float = Field(
+        default=0.6,
+        ge=0,
+        le=10,
+        description=(
+            "Redraw weight for a medium fault (likeness, missing_character, "
+            "wrong_moment, wrong_place), and for a picture that failed on its "
+            "score alone with no fault named."
+        ),
+    )
+    redraw_weight_small: float = Field(
+        default=0.3,
+        ge=0,
+        le=10,
+        description=("Redraw weight for a small fault: missing_item, wrong_counts or other."),
+    )
+    redraw_min_seconds: float = Field(
+        default=15,
+        ge=0,
+        le=3600,
+        description=(
+            "The floor for a page's redraw time limit (audit 2026-11-15, A1): a "
+            "redraw whose allowance is below this is not started (except for a "
+            "severe fault, or a redraw the book's owner asked for), and a "
+            "redraw that runs out of its allowance is stopped and the best "
+            "picture kept, marked redraw_timed_out. 0 turns the whole limit off."
+        ),
+    )
     backup_call_seconds: int = Field(
         default=21,
         ge=0,

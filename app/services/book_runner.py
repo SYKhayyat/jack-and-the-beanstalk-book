@@ -339,6 +339,13 @@ class _Artwork:
 class BookRunner:
     """Renders books in the background, pages in parallel, through the gate."""
 
+    #: Defaults for tests that build a runner with `__new__`; `__init__` sets
+    #: the operator's values from the settings.
+    _redraw_weight_severe: float = 1.0
+    _redraw_weight_medium: float = 0.6
+    _redraw_weight_small: float = 0.3
+    _redraw_min_seconds: float = 15.0
+
     def __init__(
         self,
         *,
@@ -349,6 +356,10 @@ class BookRunner:
         gate: ConcurrencyGate,
         page_timeout_seconds: int,
         book_deadline_seconds: int = 0,
+        redraw_weight_severe: float = 1.0,
+        redraw_weight_medium: float = 0.6,
+        redraw_weight_small: float = 0.3,
+        redraw_min_seconds: float = 15.0,
         backup_call_seconds: int = 0,
         wallet: Wallet | None = None,
         reviewer: ImageReviewer | None = None,
@@ -408,6 +419,13 @@ class BookRunner:
         #: How long a book aims to take (A1): retries that cannot finish inside
         #: it are not started. 0 is no deadline.
         self._book_deadline = book_deadline_seconds
+        #: A redraw's time limit (A1): allowance = (100 - score) * weight from
+        #: the kept attempt's worst fault. Below the minimum a redraw is not
+        #: started; 0 turns the whole limit off.
+        self._redraw_weight_severe = redraw_weight_severe
+        self._redraw_weight_medium = redraw_weight_medium
+        self._redraw_weight_small = redraw_weight_small
+        self._redraw_min_seconds = redraw_min_seconds
         #: When a still-running picture call gets a backup (A2); 0 never.
         self._backup_after = backup_call_seconds
         # None when payments are off: the book is still rendered, and nothing
@@ -2410,6 +2428,10 @@ class BookRunner:
             prepare=prepare,
             judge=judge,
             deadline=deadline,
+            redraw_weight_severe=self._redraw_weight_severe,
+            redraw_weight_medium=self._redraw_weight_medium,
+            redraw_weight_small=self._redraw_weight_small,
+            redraw_min_seconds=self._redraw_min_seconds,
         )
         return await draw_until_pass(
             hooks,
