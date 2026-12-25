@@ -94,6 +94,8 @@ _FEATHER = 0.008
 #: moved lamp stays a restored lamp: only the soft, broad shift is carried over.
 _TONE_RADIUS = 12
 _MAX_TONE = 32
+#: A shift this small is rounding, not a change of tone: the plate stays as it is.
+_MIN_TONE = 2
 
 #: Largest change (0-255, any channel) the paste may make to a pixel inside a
 #: figure's own box before the drawing is kept as drawn.
@@ -195,19 +197,24 @@ def _toned(
     total = weight.filter(blur).tobytes()
     bands = []
     for drawn, plate in zip(picture.split(), background.split(), strict=True):
-        small = [band.resize(grid, Image.Resampling.BOX) for band in (drawn, plate)]
+        ours, theirs = (band.resize(grid, Image.Resampling.BOX) for band in (drawn, plate))
         # 128 is no shift; cells outside the weight count for nothing.
-        shift = ImageChops.subtract(*small, offset=128)
+        shift = ImageChops.subtract(ours, theirs, offset=128)
         summed = ImageChops.multiply(shift, weight).filter(blur).tobytes()
         field = bytes(
-            128 + max(-_MAX_TONE, min(_MAX_TONE, round(part * 255 / whole) - 128))
-            if whole
-            else 128
-            for part, whole in zip(summed, total, strict=True)
+            _tone_level(part, whole) for part, whole in zip(summed, total, strict=True)
         )
         full = Image.frombytes("L", grid, field).resize(plate.size, Image.Resampling.BILINEAR)
         bands.append(ImageChops.add(plate, full, offset=-128))
     return Image.merge("RGB", bands)
+
+
+def _tone_level(part: int, whole: int) -> int:
+    """One cell of the shift field, 128 being no shift, from the two blurs."""
+    shift = round(part * 255 / whole) - 128 if whole else 0
+    if abs(shift) <= _MIN_TONE:
+        return 128
+    return 128 + max(-_MAX_TONE, min(_MAX_TONE, shift))
 
 
 def _differences(
