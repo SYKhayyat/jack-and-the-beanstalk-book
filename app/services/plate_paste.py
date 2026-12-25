@@ -205,9 +205,7 @@ def _toned(
             else 128
             for part, whole in zip(summed, total, strict=True)
         )
-        full = Image.frombytes("L", grid, field).resize(
-            plate.size, Image.Resampling.BILINEAR
-        )
+        full = Image.frombytes("L", grid, field).resize(plate.size, Image.Resampling.BILINEAR)
         bands.append(ImageChops.add(plate, full, offset=-128))
     return Image.merge("RGB", bands)
 

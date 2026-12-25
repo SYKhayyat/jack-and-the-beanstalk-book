@@ -117,9 +117,7 @@ def _open_plate(plate: bytes, size: tuple[int, int]) -> Image.Image | None:
         opened = Image.open(io.BytesIO(plate))
         opened.draft("RGB", size)
         opened.load()
-        background: Image.Image = (
-            opened if opened.mode == "RGB" else opened.convert("RGB")
-        )
+        background: Image.Image = opened if opened.mode == "RGB" else opened.convert("RGB")
         return background
     except (OSError, ValueError):
         return None

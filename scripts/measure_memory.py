@@ -331,9 +331,7 @@ def scenario_startup(workdir: Path, args: argparse.Namespace) -> Measurer:
     m = Measurer()
     import app.main
 
-    m.steps.append(
-        Step("import", 0.0, 0.0, _rss_mb(), _peak_rss_mb())
-    )
+    m.steps.append(Step("import", 0.0, 0.0, _rss_mb(), _peak_rss_mb()))
     plates = _plate_files(args.plates, workdir)
     app = _build_app(workdir, plates)
     m.steps[-1] = Step(
@@ -345,9 +343,7 @@ def scenario_startup(workdir: Path, args: argparse.Namespace) -> Measurer:
     )
     with _client(app) as client:
         client.get("/healthz")
-        m.steps.append(
-            Step("after lifespan", 0.0, 0.0, _rss_mb(), _peak_rss_mb())
-        )
+        m.steps.append(Step("after lifespan", 0.0, 0.0, _rss_mb(), _peak_rss_mb()))
     return m
 
 
@@ -371,10 +367,7 @@ def scenario_two_books(workdir: Path, args: argparse.Namespace) -> Measurer:
         m.steps.append(Step("startup+lifespan", 0.0, 0.0, _rss_mb(), _peak_rss_mb()))
 
         def run_two() -> None:
-            ids = [
-                _start_book(client, name)
-                for name in ("Sarah", "Maya")
-            ]
+            ids = [_start_book(client, name) for name in ("Sarah", "Maya")]
             for book_id in ids:
                 _wait_for(client, book_id)
 
@@ -446,9 +439,7 @@ def scenario_serve(workdir: Path, args: argparse.Namespace) -> Measurer:
         def page_variants() -> None:
             for number in range(1, 21):
                 for width in (800, 1600):
-                    response = client.get(
-                        f"/book-media/{book_id}/pages/{number}?w={width}"
-                    )
+                    response = client.get(f"/book-media/{book_id}/pages/{number}?w={width}")
                     assert response.status_code == 200, response.status_code
 
         m.step("20 pages x (800, 1600) screen copies", page_variants)
