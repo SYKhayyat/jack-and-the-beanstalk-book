@@ -7,15 +7,16 @@ Source document: <https://docs.google.com/document/d/13NJpjAzMl1sLZqIpKSs0qCQF76
 
 | Kind | Count | Notes |
 | --- | ---: | --- |
+| Page-level notes from people | **10 blocks** | Nine numbered lists and one "Looks fine", under the headings "Number" and "Output". The owner confirms these came from people. The export names no one and does not say how they were asked. |
 | Real people, recruited by survey (CloudResearch Connect / Engage) | **0** | No survey responses exist. The study described in [engage-survey.md](engage-survey.md) and [cloudresearch-setup.md](cloudresearch-setup.md) was not run, or produced nothing that is in this record. |
-| Answers to the eight survey questions (Q1–Q8) | **0** | Nobody — human or AI — answered the survey's questions as written. |
+| Answers to the eight survey questions (Q1–Q8) | **0** | Neither the people nor the AI chats were asked the survey's questions as written. |
 | AI-persona harness runs ([ai-persona-plan.md](ai-persona-plan.md)) | **0** | The ten frozen personas were never run. The reviews below are ad-hoc chat sessions, not that harness. |
 | AI reviews of a generated book | **11** | Nine of the first book (the one with a seven-year-old star and a 21-page PDF) and two of an earlier book (the one with a 24-year-old star). |
-| Unattributed page-level notes | **1 table** | Ten numbered blocks under the headings "Number" and "Output". No reviewer, model or book named; several blocks plainly describe the first book. |
 
 What is **missing**, plainly:
 
-- **No human responses of any kind.** The "ten real people" set does not exist.
+- **No details about the people.** Who they are, how they were recruited and
+  which PDF each one saw are not recorded.
 - **No survey answers.** The eight questions in the survey have not been asked
   of anyone, so no counts exist for Q1, Q2, Q3, Q5 or Q7 and no verbatims exist
   for Q4, Q6 or Q8.
@@ -39,8 +40,8 @@ child as Jack, the woman as the mother, the older man as the old man) "in a
 realistic yet cartoonlike way". The individual roles differ, and so does the
 tone the answers take; they are given with each review below.
 
-The owner's remarks in the export's Notes column are the only human commentary
-in the record. They are quoted where the export has one.
+The owner's remarks in the export's Notes column are quoted where the export has
+one. The people's own notes are at the end of this file.
 
 ---
 
@@ -236,12 +237,11 @@ apparent age changing between pages.
 
 ---
 
-## The unattributed page-level note table
+## Notes from people
 
 After review 11 the export has a two-column sheet, "Number" and "Output", with
-**ten blocks of numbered notes** and one block that reads "Looks fine". No
-reviewer, no model, no book and no score is attached, so it is recorded here as
-one anonymous set of notes and not counted as a review.
+**nine numbered lists and one block that reads "Looks fine"**. The owner confirms
+these are reactions from people. No name, book or score is attached to them.
 
 Across the ten blocks it lists, by page: a signature detail of the child
 changing or vanishing; glasses and hair changing; the mother's expression not

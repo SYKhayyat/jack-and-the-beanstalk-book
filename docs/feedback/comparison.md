@@ -1,45 +1,31 @@
-# Comparison: what the AI reviews found, and what the human set does not exist to say
+# Comparison: what people found and what the AI reviews found
 
 *Filled in from the raw export read in full:
 <https://docs.google.com/document/d/13NJpjAzMl1sLZqIpKSs0qCQF76DDY5kNBSFL9bTLPn8>.
 Review-by-review summaries are in [responses.md](responses.md). The shape follows
 [comparison-template.md](comparison-template.md).*
 
-**Read this first.** The comparison the template was written for cannot be made:
-there are **no real-person responses** (0 of 10), and **no AI-persona runs** in
-the planned sense (0 of 10; the eleven reviews were ad-hoc chat sessions with
-different roles, two different books, and none of them answered the eight survey
-questions). What follows therefore does not report counts against Q1–Q8. It
-reports (1) what the eleven AI reviews said, (2) where they agreed and differed,
-(3) the one human commentary that exists — the owner's short notes in the export
-— and (4) what the app has changed since. Every denominator question is left
-open rather than filled with a number that was never measured.
+**Read this first.** There are two sets: **ten blocks of page notes from people**
+(nine numbered lists and one "Looks fine") and **eleven AI reviews**. Neither was
+asked the eight survey questions, and the AI reviews were ad-hoc chats with
+different roles about two different books, not the planned ten personas. So the
+comparison below is by finding, not by question.
 
 ## What is being compared
 
-| | Real ten | AI set |
+| | People | AI set |
 | --- | --- | --- |
-| Who | **None collected.** Ten adults recruited through CloudResearch Connect, as planned, do not exist in this record | Eleven unnamed/partly named AI chats, each with a different persona or standard; not the ten frozen personas of [ai-persona-plan.md](ai-persona-plan.md) |
-| What they saw | — | Nine saw the first book (21-page PDF); two saw an earlier book with a 24-year-old star |
+| Who | Ten blocks of notes; no names or recruitment details recorded (not the CloudResearch study, which was not run) | Eleven unnamed/partly named AI chats, each with a different persona or standard; not the ten frozen personas of [ai-persona-plan.md](ai-persona-plan.md) |
+| What they saw | Not recorded; the notes name the giant, beans and harp of this story | Nine saw the first book (21-page PDF); two saw an earlier book with a 24-year-old star |
 | What they were asked | [engage-survey.md](engage-survey.md) — eight questions (**never asked**) | Free-form "evaluate / audit / critique" prompts, in persona; **not** the eight questions |
-| What the set is for | The evidence | Method probe |
-| Cost | ~$10 of Connect fees (or $0 with the first-study waiver) | Not recorded in the export |
+| What the set is for | Reader reactions | Method probe |
+| Cost | Not recorded in the export | Not recorded in the export |
 
 ## How the comparison is scored
 
-No question was answered in the survey's form, so the closed-question counts
-cannot be filled:
-
-| Question | Real ten | AI set |
-| --- | --- | --- |
-| Q1 — looks like them | no responses | not asked |
-| Q2 — story rings true | no responses | not asked |
-| Q3 — looks professional | no responses | not asked |
-| Q4 — one thing to change | no responses | not asked |
-| Q5 — anything wrong at close range | no responses | not asked |
-| Q6 — where, and what | no responses | not asked |
-| Q7 — would you show it | no responses | not asked |
-| Q8 — anything else | no responses | not asked |
+Neither set answered in the survey's form, so there are no counts for Q1–Q8.
+Findings are counted instead: how many of the ten people blocks and of the eleven
+AI reviews named each one.
 
 The one scored outputs in the export are a letter grade (review 4: **B-**) and
 three numeric likeness scores (review 8: **9.5 / 9 / 8.8 out of 10**). Both are
@@ -48,50 +34,37 @@ recorded, not averaged.
 
 ## Section 1 — What both sets agreed on
 
-*The "real ten" column is empty because the real ten do not exist.* The only
-human content in the record is the owner's notes in the export's Notes column.
-Even so, the AI reviews themselves agree strongly with each other on a short list
-of findings:
+| Finding | People (10 blocks) | AI set (11 reviews) |
+| --- | --- | --- |
+| The child's look changes page to page (kippah, beard, hair, shirt) | 4 | 5 reviews: 2, 4, 5, 6, 9 |
+| The beans look wrong: glowing, overlapping, miscounted | 4 | 4 reviews: 2, 3, 5, 6 |
+| Extra, missing or malformed hands and fingers | 4 | 6 reviews: 1, 2, 3, 4, 9, 10 |
+| The mother's expression, age or head covering is off | 4 | 5 reviews: 2, 4, 5, 6, 7 |
+| The harp changes size or makes no physical sense | 3 | 5 reviews: 1, 2, 4, 7, 10 |
+| The chopping page and the fall do not follow (missing hen and harp, giant falls up) | 2 | 4 reviews: 5, 6, 7, 10 |
+| Text cuts off heads, or the text layout is poor | 1 | 3 reviews: 2, 5, 6 |
 
-| Finding | Real 10 | AI set (11 reviews) | Question |
-| --- | --- | --- | --- |
-| A signature personal feature of the child changes or vanishes page to page (head covering, glasses frame) | — | 5 reviews: 2, 4, 5, 6, 9 | not asked |
-| The beans are drawn as glowing, brightly coloured sweets | — | 4 reviews: 2, 3, 5, 6; plus the notes table | not asked |
-| Hands, fingers, or an extra limb are malformed or missing | — | 6 reviews: 1, 2, 3, 4, 9, 10; plus the notes table | not asked |
-| The harp changes size or its strings make no physical sense | — | 5 reviews: 1, 2, 4, 7, 10 | not asked |
-| The hen and harp vanish from the chopping page; the stalk's fall and the yard do not follow from the previous page | — | 4 reviews: 5, 6, 7, 10 | not asked |
-| The text sits in opaque white boxes or is cut off; the last page is bare raw text | — | 3 reviews: 2, 5, 6 | not asked |
-| The mother looks generic, her apparent age drifts, her head covering changes | — | 5 reviews: 2, 4, 5, 6, 7 | not asked |
+## Section 2 — What people caught that the AI reviews missed
 
-## Section 2 — What the real people caught that the AI personas missed
+| What people said | The fix it implies |
+| --- | --- |
+| Door hinges on the wrong side, two door handles, a knocker on the inside | One fixed door design |
+| Chair legs confused with table legs | Check furniture on the plate before approving it |
+| A rope on the giant's arm in one scene and not the next | Pin the giant's costume |
+| The bread looks fake; the pots are too small | Check props on the plate before approving it |
 
-**This section cannot be filled as designed: no real people were asked.**
-The owner's notes are the only human commentary in the record, and they caught
-two things the AI sessions did not:
+The owner's own notes add two corrections to the AI reviews: page 3 *was*
+illustrated (the upload had failed to render it), and the cow had horns
+throughout.
 
-| What the human notes said | Which question | Why the AI reviews missed it | The fix it implies |
-| --- | --- | --- | --- |
-| Page 3 *was* illustrated; the upload had failed to render that page, so the reviews that reported the old man missing were answering about a broken file | none — owner's note | The AI saw only what the failed upload gave it; nothing in its prompt told it the page might be missing | Validate the upload before sending a book to a reviewer; re-run any review whose report says a whole page is unillustrated |
-| The cow had horns throughout; the "hornless then horned" finding was mistaken | none — owner's note | A single reviewer generalised from one page; no other reviewer checked that claim | Cross-check a single-reviewer finding against a second reviewer before acting on it |
+## Section 3 — What the AI reviews caught that people did not
 
-## Section 3 — What the AI reviews caught that the human notes did not
-
-The owner's notes are four short remarks, so this section is necessarily "named
-by the AI reviews and not by the notes" rather than "missed by ten human
-readers". Each row names a finding that is specific enough to act on, with the
-page and the reviewer(s).
-
-| What the AI reviews said | Which question | Why the notes did not mention it | The fix it implies |
-| --- | --- | --- | --- |
-| The child's glasses change frame shape and colour between pages (e.g. pages 1, 3, 10, 16, 19) | not asked | The notes are about the run, not the picture detail | Pin one frame shape/colour as a signature feature on every page (see Section 5) |
-| The head covering appears on only three pages and changes shape (reviews 5, 6) | not asked | as above | Pin it on every page or remove it on every page |
-| The hen is realistic on page 11 and a smooth toy on page 19 (review 7) | not asked | as above | One fixed hen design in the props sheet |
-| The harp's scale swings from floor-standing to hand-held (reviews 6, 7, 10) | not asked | as above | One fixed lap-harp design and a strap |
-| The white text boxes cover the art, and the font is informal (reviews 5, 6) | not asked | as above | Text band below the art; a book typeface (done — see Section 5) |
-| The last page is raw metadata lines with no art (reviews 2, 5, 6) | not asked | as above | A real About Me back page with the portrait and typed details (done) |
-| The giant is staged identically on four pages, and time of day jumps between pages (review 7) | not asked | as above | Vary staging; one lighting plan |
-| The cottage's door, roof and walls change between pages (reviews 7, 10) | not asked | as above | One fixed cottage in the props sheet |
-| The beans number four in one image instead of five (notes table) | not asked | as above | Pin five beans, one colour each |
+| What the AI reviews said | The fix it implies |
+| --- | --- |
+| The child's glasses change frame shape and colour between pages | One frame shape and colour, pinned on every page |
+| The hen is realistic on page 11 and a smooth toy on page 19 (review 7) | One fixed hen design |
+| The last page is raw metadata lines with no art (reviews 2, 5) | An About Me back page (done) |
+| The giant is staged identically on four pages (review 7) | Vary the staging |
 
 ## Section 4 — Where the AI method needs fixing before it is used again
 
@@ -127,7 +100,7 @@ so each change can be traced.
 
 ## Section 6 — What is still open
 
-- **No human responses at all.** The eight-question survey
+- **Nobody has answered the survey.** The eight-question survey
   ([engage-survey.md](engage-survey.md)) and the Connect runbook
   ([cloudresearch-setup.md](cloudresearch-setup.md)) exist but were never run.
   Running them is the only way to fill the template as designed.
@@ -137,30 +110,22 @@ so each change can be traced.
 - **The reviews have not been repeated against the current book.** Every finding
   above was about books made before the fixes in Section 5, so "fixed" means
   "changed in the prompt or pipeline", not "re-reviewed and confirmed".
-- **The 60-second target is not met in any measured book.** The image pacer is
-  set to 18 pictures a minute and a book draws 21 or more, so at that setting a
-  fully drawn book takes over a minute. The account's real limit has not been
-  checked, and no book has been timed since the latest changes.
-- **Book cost has fallen but is not re-measured in this record.** Recent books
-  cost $0.45–$0.73 each against $1.58 in Run 1; the last real book measured was
-  203 s of drawing for 25 image calls at $0.454. The planning figure in the
-  print docs still uses $1.58.
+- **The 60-second target is not yet met.** A real Red Riding Hood book on
+  25 December 2026, run on a laptop, took 84 s: three pages failed review and
+  their redraws took 33 to 57 s each.
+- **Cost.** That book cost $0.48 in image, review and screening calls, against
+  $1.58 in Run 1. The planning figure in the print docs still uses $1.58.
 - **The prompt-level fixes still need one real-API visual pass** to confirm the
   pictures keep them (to-do UAT items).
 
 ## The one-paragraph summary for the class
 
-There are no real-person responses in the record, so this is not the comparison
-the template planned; the honest number is zero human responses, eleven AI
-reviews and one unattributed page-note table, none of them answering the eight
-survey questions. The AI reviews agreed sharply with one another on a set of
-concrete, page-level faults — a signature detail of the child vanishing or
-changing page to page, glowing sweet-like beans, malformed hands, a harp that
-resizes, missing hen and harp at the chopping page, opaque text boxes, a bare
-last page — and the app has since changed in response to most of them (fixed props
-and places, a negative limb contract, text below the art, an About Me back page,
-a plate-and-paste picture pipeline). What the AI set could not do is stand in for
-readers: several sessions built P0 "failures" on a page their upload had lost,
-one stated a false finding about the cow, and none of them answered the survey.
-The next step is to run the ten real people first, then the frozen personas
-against the same book and the same eight questions.
+The record holds ten blocks of page notes from people and eleven AI reviews;
+neither set answered the eight survey questions. Both point at the same core
+faults: a child and mother who change between pages, odd beans, bad hands and a
+harp that resizes. People also caught set details the AI reviews passed over,
+such as door hardware and furniture legs.
+Most of these have since been changed in the app (Section 5), though the book
+has not been re-reviewed by either set.
+The next step is to put the current book in front of people with the eight
+survey questions.
