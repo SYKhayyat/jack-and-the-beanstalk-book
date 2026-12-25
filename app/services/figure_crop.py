@@ -48,6 +48,14 @@ CROP_MARGIN = 0.35
 #: share of the box: a pose that moved a hand a little is still kept whole.
 _SOLID_PAST_BOX = 0.12
 
+#: How far past the figure's box, as a share of the box, the new child may
+#: reach. Painting beyond that is the model adding things of its own (a second
+#: wolf, half a tree), and then only the figure's box is taken.
+_REACH = 0.25
+
+#: How much painting past the reach, as a share of the figure's box, is let by.
+_SPILL = 0.03
+
 #: The softness of the seam, as a share of the crop's width.
 _SEAM = 0.008
 
@@ -147,15 +155,33 @@ def _blend_mask(
         (y1 - y0 + 2 * pad_y) / height,
     )
     seam = max(1, round(width * _SEAM))
-    mask = (
-        painted_mask(drawn, original, [kept])
-        .resize(drawn.size, Image.Resampling.BILINEAR)
-        .filter(ImageFilter.GaussianBlur(seam))
-    )
+    painted = painted_mask(drawn, original, [kept])
+    painted = painted.resize(drawn.size, Image.Resampling.BILINEAR)
+    if _spills(painted, inner):
+        painted = Image.new("L", drawn.size, 0)
+        painted.paste(255, _grown(inner, _SOLID_PAST_BOX / 2))
+    mask = painted.filter(ImageFilter.GaussianBlur(seam))
     # The crop's own border is always the scene, faded to over a seam's width.
     border = Image.new("L", drawn.size, 0)
     border.paste(255, (2 * seam, 2 * seam, width - 2 * seam, height - 2 * seam))
     return ImageChops.multiply(mask, border.filter(ImageFilter.GaussianBlur(seam)))
+
+
+def _grown(
+    inner: tuple[float, float, float, float], share: float
+) -> tuple[int, int, int, int]:
+    """`inner` grown on every side by `share` of its own size."""
+    x0, y0, x1, y1 = inner
+    pad_x, pad_y = (x1 - x0) * share, (y1 - y0) * share
+    return (round(x0 - pad_x), round(y0 - pad_y), round(x1 + pad_x), round(y1 + pad_y))
+
+
+def _spills(painted: Image.Image, inner: tuple[float, float, float, float]) -> bool:
+    """Whether much was painted further from the figure than a child reaches."""
+    outside = painted.copy()
+    outside.paste(0, _grown(inner, _REACH))
+    x0, y0, x1, y1 = inner
+    return ImageStat.Stat(outside).sum[0] / 255 > _SPILL * (x1 - x0) * (y1 - y0)
 
 
 def _figure_in_crop(

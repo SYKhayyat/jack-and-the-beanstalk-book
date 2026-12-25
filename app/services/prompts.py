@@ -971,6 +971,9 @@ def build_figure_edit_prompt(
         *clothes,
         figure["moment"].format(caption=page.formatted(subs).scene.caption),
     ]
+    if page.emotion:
+        emotion = page.emotion.format(**subs)
+        lines.append(figure["feeling"].format(emotion=emotion, name=prompt_name))
     if retry_faults:
         lines.append(figure["retry"].format(faults=fault_phrases(retry_faults)))
         lines.append(findings_line(retry_findings))

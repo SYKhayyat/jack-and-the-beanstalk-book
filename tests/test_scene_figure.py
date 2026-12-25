@@ -137,6 +137,21 @@ class TestBlend:
         moved = ImageChops.difference(result, scene).getpixel(point)
         assert max(moved) <= 2, moved
 
+    def test_something_painted_far_from_the_child_is_left_out(self) -> None:
+        """A second wolf joined to the child by a branch was pasted in with her."""
+        with Image.open(io.BytesIO(_scene_jpeg())) as opened:
+            scene = opened.convert("RGB")
+        left, top, right, bottom = crop_box(FIGURE, scene.size)
+        drawn = scene.crop((left, top, right, bottom))
+        draw = ImageDraw.Draw(drawn)
+        draw.rectangle((165 - left, 95 - top, 235 - left, 235 - top), fill=(250, 250, 250))
+        draw.rectangle((230 - left, 150 - top, 300 - left, 170 - top), fill=(250, 250, 250))
+        draw.rectangle((280 - left, 90 - top, 320 - left, 230 - top), fill=(250, 250, 250))
+        result = blend_back(scene, drawn, FIGURE)
+        assert min(result.getpixel((200, 150))) > 225  # after the colour shift
+        moved = ImageChops.difference(result, scene).getpixel((300, 120))
+        assert max(moved) <= 2, moved
+
     def test_outside_the_crop_is_the_scene_and_the_figure_is_the_drawing(self) -> None:
         with Image.open(io.BytesIO(_scene_jpeg())) as opened:
             scene = opened.convert("RGB")
@@ -284,6 +299,15 @@ class TestPrompt:
         assert "none of the stand-in's own clothing may stay" in prompt
         assert "the clothes and their colours" not in prompt
         assert "do not zoom, crop, pan or extend it" in prompt
+
+    def test_the_page_feeling_sets_the_face_not_the_photo_smile(self) -> None:
+        page = _red_page(12)
+        assert page.emotion
+        prompt = build_figure_edit_prompt(
+            page, story=RED_BOOK, settings=CartoonSettings(), prompt_name="Ada"
+        )
+        assert "dawning worry: Ada leaning in" in prompt
+        assert "the nose, the mouth and the smile" not in prompt
 
     def test_a_retry_names_the_faults(self) -> None:
         prompt = build_figure_edit_prompt(
