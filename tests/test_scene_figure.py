@@ -20,7 +20,7 @@ import json
 from pathlib import Path
 
 import pytest
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
 from sqlalchemy import Engine
 
 from app.models.settings import CartoonSettings, Outfit
@@ -29,7 +29,6 @@ from app.scripts.import_premades import run as import_run
 from app.services.book_runner import _premade_for, _scene_for
 from app.services.figure_crop import (
     SceneCrop,
-    _feather_mask,
     _figure_in_crop,
     blend_back,
     crop_box,
@@ -114,17 +113,29 @@ class TestCrop:
 
 
 class TestBlend:
-    def test_the_mask_is_solid_over_the_figure_and_nothing_at_the_edge(self) -> None:
-        size = (300, 225)
-        inner = (110.0, 60.0, 190.0, 165.0)
-        mask = _feather_mask(size, inner)
-        assert mask.getpixel((150, 112)) == 255
-        width, height = size
-        edge = [mask.getpixel((x, 0)) for x in range(width)]
-        edge += [mask.getpixel((x, height - 1)) for x in range(width)]
-        edge += [mask.getpixel((0, y)) for y in range(height)]
-        edge += [mask.getpixel((width - 1, y)) for y in range(height)]
-        assert max(edge) == 0
+    def test_a_child_taller_than_the_stand_in_is_not_see_through(self) -> None:
+        """A fade just past the stand-in's box let the scene show through a head."""
+        with Image.open(io.BytesIO(_scene_jpeg())) as opened:
+            scene = opened.convert("RGB")
+        left, top, right, bottom = crop_box(FIGURE, scene.size)
+        drawn = scene.crop((left, top, right, bottom))
+        # Head and body, reaching well above the stand-in's box (y 90-240).
+        figure = (175 - left, 55 - top, 225 - left, 230 - top)
+        ImageDraw.Draw(drawn).rectangle(figure, fill=(250, 250, 250))
+        result = blend_back(scene, drawn, FIGURE)
+        for point in ((200, 62), (182, 75), (200, 150)):
+            assert min(result.getpixel(point)) > 235, point
+
+    def test_a_change_that_touches_nothing_is_not_half_blended(self) -> None:
+        with Image.open(io.BytesIO(_scene_jpeg())) as opened:
+            scene = opened.convert("RGB")
+        left, top, right, bottom = crop_box(FIGURE, scene.size)
+        drawn = scene.crop((left, top, right, bottom))
+        ImageDraw.Draw(drawn).rectangle((12, 40, 30, 70), fill=(250, 250, 250))
+        result = blend_back(scene, drawn, FIGURE)
+        point = (left + 21, top + 55)
+        moved = ImageChops.difference(result, scene).getpixel(point)
+        assert max(moved) <= 2, moved
 
     def test_outside_the_crop_is_the_scene_and_the_figure_is_the_drawing(self) -> None:
         with Image.open(io.BytesIO(_scene_jpeg())) as opened:

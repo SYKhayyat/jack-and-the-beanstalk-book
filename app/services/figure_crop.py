@@ -4,8 +4,8 @@ An approved *scene* is a finished picture of a page with a stand-in child in it
 and the box that child stands in (`TemplateStore.add_premade` with a figure).
 A book that may use it does not send the whole page to be drawn again: it cuts
 out the stand-in with room around them (`cut`), the image model turns them into
-the book's child — face, skin and hair — and the result is blended back into
-the scene (`blend_back`) under a feathered superellipse mask, after a mean
+the book's child — face, skin and hair — and what was painted is put back into
+the scene (`blend_back`), after a mean
 colour shift so the crop's light matches the page around it (audit 11-15 A5,
 after one of the other implementations).
 
@@ -23,7 +23,9 @@ import io
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from PIL import Image, ImageChops, ImageStat
+from PIL import Image, ImageChops, ImageFilter, ImageStat
+
+from app.services.plate_paste import painted_mask
 
 __all__ = [
     "CROP_MARGIN",
@@ -38,19 +40,16 @@ Box = tuple[float, float, float, float]
 
 #: Room left around the figure on each side, as a share of its own size: the
 #: model needs the figure's surroundings to light and shadow them, and the
-#: feather needs somewhere to fade out that is not the child.
+#: a child
+#: larger than the stand-in needs somewhere to be drawn.
 CROP_MARGIN = 0.35
 
-#: How far past the figure's box the mask stays fully the new drawing, as a
+#: How far past the figure's box the new drawing is always taken, as a
 #: share of the box: a pose that moved a hand a little is still kept whole.
 _SOLID_PAST_BOX = 0.12
 
-#: The superellipse's exponent: 2 is an ellipse, higher is squarer. A box-like
-#: figure wants a squarish mask, but its corners still fade.
-_SUPERELLIPSE = 4.0
-
-#: The mask is worked out at this size and smoothed up to the crop's.
-_MASK_GRID = 96
+#: The softness of the seam, as a share of the crop's width.
+_SEAM = 0.008
 
 #: The largest mean-colour correction applied, per channel (of 255). A shift
 #: larger than this is the model having repainted the light, which the review
@@ -115,10 +114,11 @@ def cut(scene: bytes, figure: Box) -> bytes:
 def blend_back(scene: Image.Image, drawn: Image.Image, figure: Box) -> Image.Image:
     """`drawn` (the model's crop) blended into `scene` around the figure.
 
-    The drawing is fitted to the crop, its mean colour outside the figure is
-    shifted to the scene's there, and it is laid over the scene under a mask
-    that is solid over the figure and fades to nothing at the crop's edge, so
-    no seam shows where the scene's own pixels take over again.
+    The drawing is fitted to the crop and its mean colour outside the figure is
+    shifted to the scene's there. It is then taken whole over the stand-in's
+    box and wherever it was plainly painted touching that box, however far the
+    new child reaches past it; everywhere else stays the scene's own pixels.
+    Nothing is half of each but the seam, so no head or hand is see-through.
     """
     box = crop_box(figure, scene.size)
     left, top, right, bottom = box
@@ -127,11 +127,35 @@ def blend_back(scene: Image.Image, drawn: Image.Image, figure: Box) -> Image.Ima
     fitted = drawn.convert("RGB").resize(size, Image.Resampling.LANCZOS)
     inner = _figure_in_crop(figure, scene.size, box)
     fitted = _match_colour(fitted, original, inner)
-    mask = _feather_mask(size, inner)
-    merged = Image.composite(fitted, original, mask)
+    merged = Image.composite(fitted, original, _blend_mask(fitted, original, inner))
     result = scene.copy()
     result.paste(merged, (left, top))
     return result
+
+
+def _blend_mask(
+    drawn: Image.Image, original: Image.Image, inner: tuple[float, float, float, float]
+) -> Image.Image:
+    """255 where the drawing is taken, 0 at the crop's border, a short seam between."""
+    width, height = drawn.size
+    x0, y0, x1, y1 = inner
+    pad_x, pad_y = (x1 - x0) * _SOLID_PAST_BOX / 2, (y1 - y0) * _SOLID_PAST_BOX / 2
+    kept = (
+        (x0 - pad_x) / width,
+        (y0 - pad_y) / height,
+        (x1 - x0 + 2 * pad_x) / width,
+        (y1 - y0 + 2 * pad_y) / height,
+    )
+    seam = max(1, round(width * _SEAM))
+    mask = (
+        painted_mask(drawn, original, [kept])
+        .resize(drawn.size, Image.Resampling.BILINEAR)
+        .filter(ImageFilter.GaussianBlur(seam))
+    )
+    # The crop's own border is always the scene, faded to over a seam's width.
+    border = Image.new("L", drawn.size, 0)
+    border.paste(255, (2 * seam, 2 * seam, width - 2 * seam, height - 2 * seam))
+    return ImageChops.multiply(mask, border.filter(ImageFilter.GaussianBlur(seam)))
 
 
 def _figure_in_crop(
@@ -163,36 +187,3 @@ def _match_colour(
         shift = max(-_MAX_SHIFT, min(_MAX_SHIFT, target - current))
         bands.append(band.point(lambda v, s=shift: max(0, min(255, round(v + s)))))
     return Image.merge("RGB", bands)
-
-
-def _feather_mask(
-    size: tuple[int, int], inner: tuple[float, float, float, float]
-) -> Image.Image:
-    """255 over the figure, easing to 0 at the crop's edge (a superellipse)."""
-    width, height = size
-    left, top, right, bottom = inner
-    cx, cy = (left + right) / 2, (top + bottom) / 2
-    a = max(1.0, (right - left) / 2 * (1 + _SOLID_PAST_BOX))
-    b = max(1.0, (bottom - top) / 2 * (1 + _SOLID_PAST_BOX))
-    # The superellipse "radius" (1 on the solid edge) at which the mask is
-    # gone: where it first meets the crop's edge, so the edge is all scene.
-    outer = max(1.0001, min(cx / a, (width - cx) / a, cy / b, (height - cy) / b))
-    grid_w = _MASK_GRID
-    grid_h = max(1, round(_MASK_GRID * height / width))
-    small = Image.new("L", (grid_w, grid_h))
-    values = []
-    for gy in range(grid_h):
-        py = (gy + 0.5) * height / grid_h
-        for gx in range(grid_w):
-            px = (gx + 0.5) * width / grid_w
-            dx = abs((px - cx) / a) ** _SUPERELLIPSE
-            dy = abs((py - cy) / b) ** _SUPERELLIPSE
-            r = (dx + dy) ** (1 / _SUPERELLIPSE)
-            t = min(1.0, max(0.0, (outer - r) / (outer - 1)))
-            values.append(round(255 * t * t * (3 - 2 * t)))
-    small.putdata(values)
-    mask = small.resize(size, Image.Resampling.BILINEAR)
-    # The crop's own border is always the scene, whatever the smoothing did.
-    border = Image.new("L", size, 0)
-    border.paste(255, (1, 1, max(1, width - 1), max(1, height - 1)))
-    return ImageChops.multiply(mask, border)

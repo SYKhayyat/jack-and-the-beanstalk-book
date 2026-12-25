@@ -41,12 +41,14 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from PIL import Image, ImageChops, ImageFilter, ImageStat
 
-from app.services.template_store import Slot
+if TYPE_CHECKING:  # template_store reaches this module through figure_crop
+    from app.services.template_store import Slot
 
-__all__ = ["CAMERA_MOVED_LIMIT", "PasteResult", "paste_plate_back"]
+__all__ = ["CAMERA_MOVED_LIMIT", "PasteResult", "painted_mask", "paste_plate_back"]
 
 _Rect = tuple[float, float, float, float]
 
@@ -170,6 +172,19 @@ def paste_plate_back(
     if _touches(result, picture, boxes):
         return PasteResult(picture, pasted=False, restored=0.0, drift=drift, spared=True)
     return PasteResult(result, pasted=True, restored=restored, drift=drift)
+
+
+def painted_mask(
+    picture: Image.Image, background: Image.Image, kept: Sequence[_Rect]
+) -> Image.Image:
+    """255 where `picture` was painted over `background` in or touching `kept`.
+
+    Worked out on a grid of the picture's shape; the caller enlarges it. Both
+    pictures are RGB and of one size.
+    """
+    grid = (_GRID_WIDTH, max(1, round(_GRID_WIDTH * picture.height / picture.width)))
+    change, texture = _differences(picture, background, grid)
+    return _keep_mask(grid, change, texture, [_clamped(rect) for rect in kept])
 
 
 def _toned(
