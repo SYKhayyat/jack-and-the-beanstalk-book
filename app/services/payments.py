@@ -93,6 +93,10 @@ class PaymentProvider:
     """The contract the routes and the wallet use."""
 
     name = "none"
+    #: True only for a sandbox account (Stripe test mode). The wallet route
+    #: uses this to send a refund straight back instead of queueing it for the
+    #: operator; a live account keeps the operator's approval step.
+    test_mode = False
 
     def create_checkout(
         self,
@@ -143,6 +147,7 @@ class StripePaymentProvider(PaymentProvider):
                 "(sk_test_...) in STRIPE_SECRET_KEY, not a live one."
             )
         self._secret = secret_key
+        self.test_mode = secret_key.startswith("sk_test_")
         # httpx does not retry, and this client is deliberately not reused
         # across a retry of its own: one call is one request.
         self._client = httpx.Client(

@@ -1626,6 +1626,7 @@ legend {
 }
 .step-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -2682,6 +2683,7 @@ body.in-story-time {
   text-align: left;
   padding: 8px 6px;
   border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
 }
 .wallet-amount {
   text-align: right;
@@ -2760,6 +2762,8 @@ body.in-story-time {
 }
 .wallet-book-filter select {
   min-height: 40px;
+  max-width: 100%;
+  min-width: 0;
   padding: 0.35em 0.7em;
   border: 2px solid var(--line);
   border-radius: var(--radius-input);
@@ -2856,7 +2860,7 @@ body.in-story-time {
 
 @media (max-width: 640px) {
   .site-header-inner {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 8px;
     padding: 8px 12px;
   }
@@ -2871,6 +2875,8 @@ body.in-story-time {
   }
   .header-actions {
     gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
   .header-actions .pill {
     min-height: 36px;
@@ -2935,6 +2941,19 @@ body.in-story-time {
     right: var(--gutter);
     top: 64px;
     width: auto;
+  }
+  .wallet-table {
+    font-size: 14px;
+  }
+  .wallet-table th,
+  .wallet-table td {
+    padding: 6px 4px;
+  }
+  .wallet-when {
+    white-space: normal;
+  }
+  .showcase-deck {
+    overflow: hidden;
   }
 }
 
