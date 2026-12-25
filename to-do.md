@@ -29,10 +29,8 @@ ask which item to take; do not silently pick from the queue.
 3. **This file** — <https://github.com/SYKhayyat/jack-and-the-beanstalk-book/blob/main/to-do.md>
 4. **Review log** — <https://github.com/SYKhayyat/jack-and-the-beanstalk-book/blob/main/review-log.md>
 5. **A PDF the app produced** — [`docs/sample-book.pdf`](docs/sample-book.pdf)
-   (a 24-page book made locally with the mock artist: front cover, copyright
-   page, 20 story pages, The End, About Me back cover). Rebuild it with
-   `python -m scripts.make_sample_book`; the script forces the mock provider,
-   never reads `.env` and makes no API call.
+   (Little Red Riding Hood, 24 pages, drawn by the real image model from a
+   photo on 25 December 2026, run on a laptop).
 6. **What I did** — [`docs/print-write-up.md`](docs/print-write-up.md), with
    the price arithmetic in
    [`docs/print-business-model.md`](docs/print-business-model.md).
