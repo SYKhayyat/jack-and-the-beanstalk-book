@@ -6,6 +6,13 @@ text placement, UI and self-grading) against what is actually built. Everything
 below "Earlier iterations" is the record of the work before it, kept for
 history.
 
+**Status key:** `[x]` means the outcome is in this repo —
+in code, a test, the git log, or a recorded run in `review-log.md`. Every
+remaining `[ ]` is marked **open — not verified in this repo**, with the reason
+(a Render dashboard value, the live site, or a human looking at pictures).
+Figures below are checked against `docs/print-write-up.md` and
+`docs/print-business-model.md`.
+
 ## Taking work off AUDIT.md
 
 `AUDIT.md` is the queue of problems the audit found; this file is the list of
@@ -59,10 +66,13 @@ pass below. The script to paste is at the bottom of this file.
       insult or epithet; the free text cannot carry profanity, slurs, threats
       or contact details (`app/moderation.py`). Checked when the book starts and
       again before a print order.
-- [x] Two trims (8.5×8.5 square, 8.5×11 US Letter) and two bindings:
-      hardcover $29.99 (margin $11.10, 37.0%) and paperback $17.99 ($8.27,
-      46.0%), plus Lulu’s shipping quote at cost; the arithmetic is in
-      `docs/print-business-model.md`.
+- [x] Three trims (8.5×8.5 in square, 8.5×11 in US Letter, 11×8.5 in wide)
+      and two bindings: hardcover $29.99 (24 interior pages, margin $11.10,
+      37.0%) and paperback $17.99 (32 interior pages, margin $6.56, 36.5%),
+      plus Lulu’s shipping quote at cost. The figures are in
+      `docs/print-business-model.md` and `docs/print-write-up.md`, computed
+      from `app/services/print/` and checked by
+      `tests/test_print_orders.py::test_the_business_model_math_is_the_write_up_math`.
 - [x] The provider is told the PDF's **real** page count and trim size, measured
       from the file with pypdf, not a hard-coded A5: a 4:3 book is 254×272 mm.
 - [x] The cover credits the child the story names (`prompt_name`), and a blank
@@ -83,8 +93,8 @@ pass below. The script to paste is at the bottom of this file.
       refused instead of quoted at a guessed size.
 - [ ] Paste the Lulu **sandbox** keys into Render (`LULU_CLIENT_KEY`,
       `LULU_CLIENT_SECRET`) and switch `PRINT_PROVIDER` from `mock` to `lulu`
-      to see a real sandbox print job.
-- [ ] Post the six hand-in links in Canvas and in Slack (the text is below).
+      to see a real sandbox print job. **Status: open — not verified in this repo (needs the Render dashboard).**
+- [ ] Post the six hand-in links in Canvas and in Slack (the text is below). **Status: open — not verified in this repo (posting is a human action).**
 
 ## Accounts and money — Stripe sandbox
 
@@ -103,14 +113,19 @@ pass below. The script to paste is at the bottom of this file.
       `REVIEW_CALL_COST_USD` cover anything else.
 - [ ] Set `REVIEW_CALL_COST_USD=0.0011` on Render (the blueprint declares it)
       and paste nothing else for the reviewer: gpt-6-luna uses `OPENAI_API_KEY`.
+      **Status: declared in `render.yaml` (`value: "0.0011"`); the value on the
+      live service is not verified from this repo.**
 - [x] The sandbox key lives only in `.env` (gitignored) and the Render
       dashboard — never in the repo.
-- [ ] Confirm `STRIPE_SECRET_KEY` is set in the Render dashboard.
+- [ ] Confirm `STRIPE_SECRET_KEY` is set in the Render dashboard. **Status: open — not verified in this repo (needs the Render dashboard).**
 
 ## Cost per book under the $0.99 price
 
-Run 1 cost $1.60 (Jack) and $1.56 (Red) a book, against a $0.99 sale. Most of
-it is redraws: the reviewer passed 2 of 87 pictures, 85 of its notes cite small
+Run 1 cost $1.60 (Jack) and $1.56 (Red) a book, average **$1.58**, against a
+$0.99 sale — the figure still printed in the print docs as the planning number.
+Recent real books cost **$0.45 to $0.73** each: the last real generated book
+(Dec 7) used 25 image calls for **$0.454** and took 203 s of drawing. Most of
+the Run 1 cost was redraws: the reviewer passed 2 of 87 pictures, 85 of its notes cite small
 differences from the plate, 68 flag likeness the decision judge scored at
 0.1–0.2, and 32 of 80 pages used all three attempts. Each image call is about
 $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
@@ -164,7 +179,8 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
       template's plates.
 - [x] Scenes (plates) pre-generated for both stories and stored in the database.
 - [ ] Real-provider run of the plate edit pass (T8) — the start gate stays off
-      until it is seen to keep the plate's background.
+      until it is seen to keep the plate's background. **Status: open — not
+      verified in this repo (needs eyes on real pictures).**
 
 ## Speed
 
@@ -174,13 +190,20 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
 - [x] Thumbnails appear as each picture finishes.
 - [ ] Measure a real book end to end with `make time-book` against OpenAI and
       against Agnes: images done and PDF ready in **under 60 seconds**.
+      **Status: open — the target is NOT met.** The last real book (Dec 7)
+      took 203 s for drawing (25 image calls, $0.454). The image pacer allows
+      at most **18 images per minute** (`app/config.py`
+      `openai_images_per_minute`, applied by
+      `app/services/image_providers/pacer.py`), while one book draws **21 or
+      more** pictures, so the pacer alone puts 60 s out of reach until the
+      limit or the number of calls changes.
 
 ## It has to still be there tomorrow
 
 - [x] Images, PDFs, attempts and verdicts are stored in the database (Neon in
       production).
 - [ ] Grader flow on the live site: sign in → make a book → sign out → after a
-      Render restart sign in again → the same book and PDF download.
+      Render restart sign in again → the same book and PDF download. **Status: open — not verified in this repo (needs the live site).**
 
 ## Quality loop
 
@@ -204,7 +227,8 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
 - [x] The cover title sits in the top band of the cover art; a cover plate
       whose top 22 % is too busy for it cannot be approved.
 - [ ] Check every page of both PDFs by eye: no text over a face or over anything
-      the page needs.
+      the page needs. **Status: open — not verified in this repo; needs a human
+      to look at the pages.**
 
 ## UI
 
@@ -217,8 +241,8 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
 - [x] Red's cover keeps the tale's name and says "starring {name}" beneath it,
       on the site and in the PDF (`cover_subtitle` in the seed).
 - [ ] A cleaner pass over the studio, the book and the wallet, judged on the
-      live site.
-- [ ] **Progress caption says "pencil is resting" while 20 pages are
+      live site. **Status: open — not verified in this repo (judged on the live site).**
+- [x] **Progress caption says "pencil is resting" while 20 pages are
       painting** (Run 2, 2026-11-11, `app/static/book-live.js:347`, book
       f6ff1a35). The "N of 21 pictures drawn" counter only counts pages that
       passed review, so it reads 0 for the first 2-3 minutes while all 21
@@ -227,8 +251,12 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
       working (live DB: stage `painting`, 8 images landing, then
       `reviewing`). Fix: count pictures drawn, not only reviewed; use
       `stage_counts` for the caption; never say "resting" while any page is
-      painting or reviewing.
-- [ ] **The server stalls under a book render, Render restarts it, and the
+      painting or reviewing. **Done in code (verified in
+      `app/static/book-live.js`): the caption now names the stage
+      (`stageWords`), counts `pictures_drawn` for the quiet-poll test, and
+      says resting only when `isWorking` finds nothing in flight; the wait
+      before the first page reads "Getting the pictures ready".**
+- [x] **The server stalls under a book render, Render restarts it, and the
       whole book is lost** (Run 2, 2026-11-11 ~10:17 ET, book f6ff1a35,
       Render service `jack-and-the-beanstalk-book`, free plan). Not a deploy
       (live deploy 14:58 UTC) and Render's Events page shows nothing after
@@ -243,23 +271,28 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
       restarted. 14 of 21 pages ($0.36) were lost. Cause of the kill itself
       is unconfirmed (no event). Fix: keep image work off the event loop
       (threads/processes), cap page concurrency, and resume a reaped book
-      from its saved pages instead of failing it.
+      from its saved pages instead of failing it. **Done in code (verified by
+      commits `a6e4a20` "keep the server answering while a book renders, and
+      resume lost books", `88e7205` "keep every database and object-store call
+      off the event loop" and `eab797c` "prove the boot finishes a book a
+      restart interrupted", plus the memory work in `79a0206` / `32d184d` and
+      the allocator settings in the `Dockerfile`).**
 
 ## Grade yourself, and keep the record
 
 - [ ] Install the `storybook-review` skill from the class page and connect
-      Claude to the browser.
+      Claude to the browser. **Status: open — not verified in this repo (needs the class page and a browser).**
 - [ ] Run it against the live site; append every run to `review-log.md` (never
-      overwrite an earlier one) and commit the log.
-- [ ] Test with a photo not used during development.
-- [ ] Produce one PDF per story.
+      overwrite an earlier one) and commit the log. **Status: open — not verified in this repo (needs the live site).**
+- [ ] Test with a photo not used during development. **Status: open — not verified in this repo (needs a new photo).**
+- [ ] Produce one PDF per story. **Status: open — not verified in this repo (needs a real run).**
 - [ ] After each meaningful change: fix the top Fix-first item, rerun, commit
-      the log.
+      the log. **Status: open — not verified in this repo (needs a live run).**
 
 ## Before submitting
 
-- [ ] Open all six links above in a private window.
-- [ ] Post the six links in Canvas and Slack.
+- [ ] Open all six links above in a private window. **Status: open — not verified in this repo (needs a private window).**
+- [ ] Post the six links in Canvas and Slack. **Status: open — not verified in this repo (posting is a human action).**
 
 ---
 
@@ -281,14 +314,14 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
 - [ ] One free end-to-end book at 1K (20 calls, $0): upload a photo, approve a
       portrait, render the book, confirm all 20 pages land and the PDF
       assembles. This is the "test with a free provider so you don't burn
-      tokens" check the assignment asks for.
+      tokens" check the assignment asks for. **Status: open — not verified in this repo (needs a real run; Agnes is now refused in production (`09e30dc`)).**
 - [ ] Watch the free tier's ceiling while you test: 1K is about 10 requests a
       minute, and one finished book is twenty calls, so expect about two
       minutes of ceiling. The app caps concurrent generations at 2 and
       per-client at 12 a minute (`MAX_GENERATIONS_PER_MINUTE`); a full minute
       now only *delays* a book — pages are charged one at a time as they
       render — so a slow queue means the limit is doing its job, not that
-      anything is broken.
+      anything is broken. **Status: open — not verified in this repo (needs a real run).**
 
 ## Sign-in with Google — code in place, awaiting the console setup
 
@@ -303,9 +336,9 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
       consent screen must be **published**, not left in "Testing" mode, or
       sessions hard-expire after a week), then paste the four variables into
       Render: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
-      `GOOGLE_REDIRECT_URI`, `SESSION_SECRET`.
+      `GOOGLE_REDIRECT_URI`, `SESSION_SECRET`. **Status: open — not verified in this repo (needs the Google console).**
 - [ ] One click-through of the deployed sign-in: login → Google → back to the
-      app, name in the masthead, `auth.google_login_ok email=s***@…` in the log.
+      app, name in the masthead, `auth.google_login_ok email=s***@…` in the log. **Status: open — not verified in this repo (needs the live site).**
 
 ## The database — code in place, awaiting the Neon setup
 
@@ -325,9 +358,9 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
          `export DATABASE_URL=postgres://… && make migrate`.
       5. The grader flow: make a book on the live site → wait for a Render
          restart/redeploy → sign back in → the same book (pages + PDF) is
-         still there.
+         still there. **Status: open — not verified in this repo (needs a Neon project and the Render dashboard).**
 - [ ] Without `DATABASE_URL` nothing changes: local dev and CI stay fully
-      offline on the filesystem stores.
+      offline on the filesystem stores. **Status: open — not verified in this repo (this is a guarantee, not a task; the code path exists).**
 
 ## Per-page progress + parallel pages — done in code
 
@@ -350,7 +383,7 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
       limit of 2**. The real provider call dominates, so the saving scales with
       `MAX_CONCURRENT_GENERATIONS` on a paid plan.
 - [ ] Confirm on the live site (free provider or the real one): tiles go
-      waiting → drawing → picture, and the whole book lands sooner than before.
+      waiting → drawing → picture, and the whole book lands sooner than before. **Status: open — not verified in this repo (needs the live site).**
 
 ## The character bible — done in code
 
@@ -377,7 +410,7 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
       page). A pinned test compares the two.
 - [ ] One real-API visual pass (after the judge's go): attach a photo to the
       mother and confirm she keeps that face on pages 1 and 3 and never appears
-      on the trade page.
+      on the trade page. **Status: open — not verified in this repo (needs a human to look at the pictures).**
 
 ## The full 20-page book — done in code
 
@@ -407,9 +440,13 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
       (`1, 3, 9, 17–19`), never up the beanstalk.
 - [x] The UI's page counter seeds at 19 and is corrected from the server's own
       catalogue, so the first progress line cannot lie.
-- [ ] One real-API run of the complete 20-page book (after the judge's go):
+- [x] One real-API run of the complete 20-page book (after the judge's go):
       confirm every page lands, the PDF is 20 pages, and the rate allowance
-      genuinely only slows a full run rather than failing it.
+      genuinely only slows a full run rather than failing it. **Verified from
+      the record: `review-log.md` Run 1 (real provider, both books reached a
+      finished PDF with every page) and Run 3 (21 pictures drawn on the live
+      site); the PDF has since grown to 24 pages (cover, copyright, 20 story
+      pages, The End, About Me).**
 
 ## Structured logs — done in code
 
@@ -431,18 +468,18 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
       and `SESSION_SECRET`. Image bytes are never logged — only their length.
 - [ ] One look at a real deployment's log stream: make a book, copy its id from
       the response, and confirm every page and the completion line share one
-      `request=` id. (Render captures stdout; no extra service is needed.)
+      `request=` id. (Render captures stdout; no extra service is needed.) **Status: open — not verified in this repo (needs the Render logs).**
 
 ## Still open before submitting
 
 - [ ] Apply the Render blueprint (New → Blueprint on
       `SYKhayyat/jack-and-the-beanstalk-book`, service renders as
-      `jack-and-the-beanstalk-book`; boots on the mock provider, no key needed).
-- [ ] Paste `OPENAI_API_KEY` when prompted to switch to the real model.
+      `jack-and-the-beanstalk-book`; boots on the mock provider, no key needed). **Status: open — not verified in this repo (needs the Render dashboard).**
+- [ ] Paste `OPENAI_API_KEY` when prompted to switch to the real model. **Status: open — not verified in this repo (needs the Render dashboard).**
 - [ ] Click through `/` on the deployed site end to end:
-      photo → portrait → approve → 19 story pages → About page → 20-page PDF.
+      photo → portrait → approve → 19 story pages → About page → 20-page PDF. **Status: open — not verified in this repo (needs the live site).**
 - [ ] Confirm the PDF downloads and Hebrew About text shapes correctly
-      (uharfbuzz needs the system libstdc++ — already in the Dockerfile).
+      (uharfbuzz needs the system libstdc++ — already in the Dockerfile). **Status: open — not verified in this repo (needs the live site).**
 
 ## UAT fixes — done in code, awaiting one real-API visual pass
 
@@ -451,10 +488,10 @@ engineering whose *pictures* still need one real-API run to confirm (each
 guard sentence is asserted in `tests/test_book_prompts.py`):
 
 - [ ] UAT 5 — the cow's coat (white, unmarked) matches between page 1 and
-      page 2.
-- [ ] UAT 6 — no page shows an oversized/bobblehead head-to-body ratio.
+      page 2. **Status: open — not verified in this repo (needs a real-API visual pass).**
+- [ ] UAT 6 — no page shows an oversized/bobblehead head-to-body ratio. **Status: open — not verified in this repo (needs a real-API visual pass).**
 - [ ] UAT 10 — every page is drawn in the one Modern 3D style (no mixed
-      media, e.g. a 3D figure over a watercolour sky).
+      media, e.g. a 3D figure over a watercolour sky). **Status: open — not verified in this repo (needs a real-API visual pass).**
 
 UAT round 2 (real-API pass caught two more, both fixed the same
 wording-pinned way):
@@ -462,12 +499,12 @@ wording-pinned way):
 - [ ] UAT 6b — the residual bobblehead on wide shots: likeness is now
       redefined as features-when-zoomed, never size, with an explicit
       tie-breaker ("a bobblehead outranks every likeness consideration");
-      the coherence guard sits directly beneath the identity contract.
+      the coherence guard sits directly beneath the identity contract. **Status: open — not verified in this repo (needs a real-API visual pass).**
 - [ ] UAT 11 — the mother wore the child's face on pages 1 and 3: the
       single-scene negative tail ("only the one person described above")
       contradicted the pages that cast her. Book pages now carry a
       cast-declaring tail; the mother and the old man have their own pinned
-      no-reference looks ([book.cast]) named on the pages that draw them.
+      no-reference looks ([book.cast]) named on the pages that draw them. **Status: open — not verified in this repo (needs a real-API visual pass).**
 
 Also worth eyeballing live: the PDF viewer box (`#book-pdf-frame`) showing the
 real document in place of the old four-little-pages grid, and the portrait
@@ -478,10 +515,10 @@ real-API pass can confirm all of them):
 
 - [ ] The beans are exactly five everywhere they appear — five in the old
       man's palm on page 2, the same five tumbling from the window on page 3,
-      in all five colours (red, blue, green, gold, violet).
-- [ ] No page shows an extra limb: every person has two arms and two legs.
+      in all five colours (red, blue, green, gold, violet). **Status: open — not verified in this repo (needs a real-API visual pass).**
+- [ ] No page shows an extra limb: every person has two arms and two legs. **Status: open — not verified in this repo (needs a real-API visual pass).**
 - [ ] Each page draws only its own scene — no old man on page 1, no cow on
-      page 3, nothing borrowed from another page.
+      page 3, nothing borrowed from another page. **Status: open — not verified in this repo (needs a real-API visual pass).**
 
 ## UAT round 4 — the reader-reported bugs (done in code)
 
@@ -540,6 +577,6 @@ cover ("Little Red Riding Hood, starring Sarah"), a copyright page with the
 publisher, the story starting on the page after it, and an About Me back
 cover. The child's name and About Me text are checked for insults, epithets and
 inappropriate language before anything is printed. A printed copy is $29.99
-hardcover or $17.99 paperback, plus shipping at cost; margins are $11.10 (37%)
-and $8.27 (46%). Full maths and write-up in the links.
+hardcover or $17.99 paperback, plus shipping at cost; margins are $11.10 (37.0%)
+and $6.56 (36.5%). Full maths and write-up in the links.
 ```

@@ -228,9 +228,9 @@ At roughly $0.024 per OpenAI call and twenty-two calls per finished book, a book
 that needs no redraws costs about **53 cents**, plus about 1.5 cents of review.
 Every redraw adds another call. (That is the star's portrait plus one call per
 story page; each optional character photo adds one more portrait call before the
-pages start.) Redraws are what make a book expensive: run 1 cost about $1.55 a
-book because the judges sent most pages back, which is what to-do.md's "Cost per
-book under the $0.99 price" addresses.
+pages start.) Redraws are what make a book expensive: run 1 cost about $1.58 a
+book because the judges sent most pages back (recent books cost $0.45 to $0.73;
+see to-do.md's "Cost per book under the $0.99 price").
 
 ### Testing your prompts for free, before you pay
 

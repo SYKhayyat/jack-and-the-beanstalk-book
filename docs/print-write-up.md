@@ -89,8 +89,12 @@ How the price is built, step by step:
    ($10.98 hardcover, $2.16 paperback) plus 21.48¢ a page. The trim does not
    change it. The page count is the binding's minimum, since a book is 23
    pages of content padded with blanks.
-2. **Generation** is the measured average model spend for one book (Run 1
-   ledger): $1.58.
+2. **Generation** is the average model spend measured for one book in Run 1
+   (the `review-log.md` addendum): $1.58, the figure the code's
+   `GENERATION_COST_CENTS` holds. Books measured since cost less — **$0.45 to
+   $0.73** each — and the last real generated book (Dec 7) used 25 image calls
+   for **$0.454**. The Run 1 figure is kept in the table because it is the
+   planning case the code prints; it is the conservative one.
 3. **Payment processing** is Stripe's 2.9% + 30¢ on what the buyer is charged.
 4. **Shipping** is Lulu's quote for the buyer's address minus the printing
    line, charged at cost. It moves the margin only by Stripe's cut on it:

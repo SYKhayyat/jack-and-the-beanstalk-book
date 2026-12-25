@@ -47,7 +47,7 @@ not change them.
 
 | Line | Hardcover | Paperback | Source |
 | --- | ---: | ---: | --- |
-| Generation | 158 | 158 | Measured average model spend for one book (Run 1 ledger). |
+| Generation | 158 | 158 | Run 1's measured average model spend for one book (`review-log.md` addendum); recent books cost $0.45–$0.73. |
 | Printing | 1,614 | 903 | Lulu's base fee (1,098¢ hardcover / 216¢ paperback) + 21.48¢ a page (24 hardcover / 32 paperback). |
 | Payment processing | 117 | 82 | Stripe's 2.9% + 30¢ on the price. |
 | **Total cost** | **1,889** | **1,143** | |
@@ -83,8 +83,11 @@ shipping included.
   pre-tax.
 - **Volume discounts.** The app orders one copy at a time.
 - **A free image provider.** With the mock backend or Gemini-in-Chrome, the
-  generation line is $0 and the margin is higher. $1.58 is the cost with a
-  paid provider, and it is the honest number to plan with.
+  generation line is $0 and the margin is higher. $1.58 is the cost measured
+  in Run 1 (`review-log.md`) and the figure the code's `GENERATION_COST_CENTS`
+  holds; recent real books cost **$0.45 to $0.73** each (the last one, Dec 7:
+  25 image calls, $0.454), so the table's line is the conservative planning
+  case.
 
 ## Sandbox only
 
