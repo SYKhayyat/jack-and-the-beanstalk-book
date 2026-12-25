@@ -192,6 +192,61 @@ def test_the_book_progress_tells_the_truth_while_pages_are_in_flight() -> None:
     assert ".progress-track.working .progress-fill" in css
 
 
+def test_the_progress_bar_names_each_stage_in_plain_words() -> None:
+    """todo 11-17 #2: the caption said "Drawing your book" from the first
+    second to the last, and the whole wait before page 1 said nothing but
+    "0 of 21 pictures ready" while the bar was already moving.
+
+    Every stage is named in plain words — getting the pictures ready, drawing
+    the cover on its own, drawing the pictures, checking them over, putting
+    the book together — and every stage carries the one count of pictures
+    ready, which is also the bar's own value.
+    """
+    source = _strip_js_comments(_read("book-live.js"))
+    for words in (
+        "Getting the pictures ready",
+        "Drawing the cover",
+        "Drawing the pictures",
+        "Checking the pictures",
+        "Drawing and checking the pictures",
+        "putting the book together",
+    ):
+        assert words in source, f"the reader never says {words!r}"
+    assert "function stageWords(stages)" in source
+    # The words follow what is really in flight, not a stage the book has left.
+    assert 'page.stage === "reviewing"' in source
+    assert 'page.stage !== "reviewing"' in source
+    # A book stored as plain pending is getting ready, not drawing.
+    assert "function waitingToDraw(state, payload)" in source
+    assert 'state === "pending"' in source
+    # One count, the one the bar reports too.
+    assert "of ${total} pictures ready" in source
+    assert "caption(text, valueText = text)" in source
+    assert 'setAttribute("aria-valuetext", valueText)' in source
+    # The first paint in the template says the same words as the poll.
+    template = (STATIC.parent / "templates" / "book.html").read_text()
+    assert "Getting the pictures ready — the drawing starts in a moment." in template
+    assert (
+        "Drawing the pictures — {{ done_count }} of {{ tiles|length }} pictures ready."
+        in template
+    )
+    assert "Drawing your book" not in template
+
+
+def test_each_finished_picture_arrives_in_the_page_map_as_it_finishes() -> None:
+    """todo 11-17 #2: a thumbnail appears in the page map the moment a picture
+    is done, and the page itself fills in behind it — without a reload."""
+    source = _strip_js_comments(_read("book-live.js"))
+    assert 'if (state === "done" && entry.url && !tile.querySelector("img")) {' in source
+    assert "thumb.src = entry.thumb || entry.url;" in source
+    assert "tile.prepend(thumb);" in source
+    assert 'tile.querySelector(".map-title")?.remove();' in source
+    assert (
+        "art.replaceChildren(number === 0 ? coverFigure(entry) : pageImage(position, entry));"
+        in source
+    )
+
+
 def test_the_reader_never_says_how_many_tries_a_picture_took(book_html: str) -> None:
     """B6/U1: a redraw is the quality loop's business, not the reader's.
 

@@ -308,6 +308,135 @@ def test_the_wait_before_page_one_has_its_own_caption() -> None:
     assert "Getting the pictures ready" in source
 
 
+def test_a_book_that_has_not_started_says_it_is_getting_ready(
+    finished: tuple[TestClient, str],
+) -> None:
+    """todo 11-17 #2: the first paint said "0 of 21 pictures ready" and nothing
+    else, for the whole wait before the first picture.
+
+    A new book is stored as plain "pending" until its job reaches the drawing,
+    so the page names that wait in words, in the same words the poll uses.
+    """
+    client, book_id = finished
+    store = client.app.state.container.book_store  # type: ignore[attr-defined]
+    store.save_status(book_id, BookStatus.PENDING, [], title="Mia and the Beanstalk")
+    html = client.get(f"/books/{book_id}").text
+    assert "Getting the pictures ready — the drawing starts in a moment." in html
+    assert "Drawing your book" not in html
+    assert "0 of 21 pictures ready" not in html
+
+
+@pytest.mark.parametrize(
+    ("phase", "words"),
+    [
+        ("preparing", "Getting the pictures ready"),
+        ("assembling", "Every picture is drawn — putting the book together."),
+        ("pages", "Drawing the pictures — 0 of 21 pictures ready."),
+    ],
+)
+def test_the_first_caption_names_the_stage_the_book_is_in(
+    finished: tuple[TestClient, str], phase: str, words: str
+) -> None:
+    """todo 11-17 #2: the caption says what is happening, not only a count."""
+    client, book_id = finished
+    store = client.app.state.container.book_store  # type: ignore[attr-defined]
+    store.save_status(
+        book_id,
+        BookStatus.RENDERING,
+        [{"number": number, "status": "pending"} for number in range(0, 21)],
+        title="Mia and the Beanstalk",
+        extra={"phase": phase},
+    )
+    html = client.get(f"/books/{book_id}").text
+    assert words in html
+
+
+def test_a_paused_book_is_not_told_that_it_is_starting(
+    finished: tuple[TestClient, str],
+) -> None:
+    """The operator's pause leaves the status at pending; it is not a start."""
+    client, book_id = finished
+    store = client.app.state.container.book_store  # type: ignore[attr-defined]
+    store.save_status(
+        book_id,
+        BookStatus.PENDING,
+        [{"number": number, "status": "pending"} for number in range(0, 21)],
+        title="Mia and the Beanstalk",
+        extra={"phase": "paused"},
+    )
+    html = client.get(f"/books/{book_id}").text
+    assert "Drawing is paused for a moment." in html
+    assert "Getting the pictures ready" not in html
+
+
+def test_the_poll_document_hands_over_each_picture_as_it_finishes(
+    finished: tuple[TestClient, str],
+) -> None:
+    """todo 11-17 #2: a thumbnail appears in the page map as each picture lands.
+
+    The poll document carries the sized, versioned thumbnail (and the page's
+    srcset) the moment a page is done, so the reader drops it into the map
+    rather than waiting for the finished book to be reloaded.
+    """
+    client, book_id = finished
+    pages = client.get(f"/api/book/{book_id}").json()["pages"]
+    done = [page for page in pages if page["status"] == "done"]
+    assert done
+    for page in done:
+        assert f"?w={THUMB_WIDTH}" in page["thumb"]
+        assert "?w=800" in page["srcset"] and "?w=1600" in page["srcset"]
+
+
+def test_every_leaf_is_one_page_of_the_books_own_shape(
+    finished: tuple[TestClient, str],
+) -> None:
+    """todo 11-17 #1: the copyright page was a size of its own and the whole
+    preview turned landscape with it; the PDF never did.
+
+    Every leaf is one page box of the book's format: the cover, the copyright
+    page, the story, The End and About. Nothing gives the copyright page a
+    width or a height of its own, and the page's shape is stated per format in
+    the stylesheet, so a page is the right shape before the script measures the
+    window and nothing is laid out square and then jumps.
+    """
+    client, book_id = finished
+    html = client.get(f"/books/{book_id}").text
+    # The copyright page is an ordinary leaf: no inline size, no style at all.
+    leaf = re.search(r'<article class="spread leaf copyright-spread"[^>]*>', html)
+    assert leaf is not None
+    assert "style=" not in leaf.group(0)
+    assert 'data-kind="copyright"' in leaf.group(0)
+    css = (STATIC / "style.css").read_text()
+    box = css.split("\n.leaf {", 1)[1].split("}", 1)[0]
+    assert "width: var(--page-w);" in box and "height: var(--page-h);" in box
+    # The copyright leaf and the matter boxes set no size of their own.
+    matter_leaf = css.split(".copyright-spread,", 1)[1].split("}", 1)[0]
+    assert "width" not in matter_leaf and "height" not in matter_leaf
+    matter_page = css.split(".matter-page {", 1)[1].split("}", 1)[0]
+    assert re.search(r"(^|\s)height:", matter_page) is None
+    assert "min-height: 0" in matter_page
+    # Each format's own page shape, as the PDF sets it, before the script runs.
+    assert "--page-h: calc(var(--page-w) * var(--page-shape));" in css
+    assert '.reader[data-format="letter"] {\n  --page-shape: 1.2941;' in css
+    assert '.reader[data-format="wide"] {\n  --page-shape: 0.7727;' in css
+
+
+def test_only_a_wide_book_ever_opens_flat() -> None:
+    """todo 11-17 #1: a square or tall book is never landscape on screen.
+
+    The page shape comes from the book's format alone — never from the window's
+    width and never from a page's contents — and a book opens flat (two pages
+    across) only when it was made wide.
+    """
+    layout = (STATIC / "reader-layout.js").read_text()
+    assert "const PAGE_SHAPE = { square: 1, letter: 11 / 8.5, wide: 8.5 / 11 };" in layout
+    assert 'if (format !== "wide") {' in layout
+    wide_branch = layout.split('if (format !== "wide") {', 1)[1]
+    assert 'layout = "spread";' in wide_branch
+    # "spread" is never chosen anywhere else.
+    assert layout.count('layout = "spread"') == 1
+
+
 def test_a_finished_book_opens_on_its_cover() -> None:
     source = (STATIC / "book-live.js").read_text()
     assert 'if (status === "complete") return 0;' in source
