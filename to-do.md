@@ -195,8 +195,9 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
       at most **18 images per minute** (`app/config.py`
       `openai_images_per_minute`, applied by
       `app/services/image_providers/pacer.py`), while one book draws **21 or
-      more** pictures, so the pacer alone puts 60 s out of reach until the
-      limit or the number of calls changes.
+      more** pictures, so at that setting a fully drawn book takes over a minute.
+      The account's real limit has not been checked, and no book has been timed
+      since the latest changes.
 
 ## It has to still be there tomorrow
 

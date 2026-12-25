@@ -137,9 +137,10 @@ so each change can be traced.
 - **The reviews have not been repeated against the current book.** Every finding
   above was about books made before the fixes in Section 5, so "fixed" means
   "changed in the prompt or pipeline", not "re-reviewed and confirmed".
-- **The 60-second target is not met.** The image pacer allows 18 images a minute
-  and a book draws 21 or more, so pacing alone puts the target out of reach until
-  the pacer or the number of calls changes (see to-do.md, "Speed").
+- **The 60-second target is not met in any measured book.** The image pacer is
+  set to 18 pictures a minute and a book draws 21 or more, so at that setting a
+  fully drawn book takes over a minute. The account's real limit has not been
+  checked, and no book has been timed since the latest changes.
 - **Book cost has fallen but is not re-measured in this record.** Recent books
   cost $0.45–$0.73 each against $1.58 in Run 1; the last real book measured was
   203 s of drawing for 25 image calls at $0.454. The planning figure in the
