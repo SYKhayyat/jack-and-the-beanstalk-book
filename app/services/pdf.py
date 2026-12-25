@@ -31,13 +31,14 @@ from __future__ import annotations
 import io
 import logging
 import math
+import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from fpdf import FPDF
 from PIL import Image, ImageFilter, ImageStat, UnidentifiedImageError
 
 from app.models.book import AboutMe, AboutPhotoChoice, BookFormat, BookPage
@@ -45,6 +46,9 @@ from app.prompt_data import prompt_text
 from app.services.book_outline import MATTER_LEAVES, Leaf, book_leaves, copyright_lines
 from app.services.print.products import CoverSize, Product
 from app.services.typography import book_text
+
+if TYPE_CHECKING:
+    from fpdf import FPDF
 
 __all__ = [
     "BOOK_MATTER_PAGES",
@@ -285,6 +289,8 @@ def build_book_pdf(
     layout = screen_template(
         book_format, art_h / art_w, [book_text(entry.page.story) for entry in pages]
     )
+
+    from fpdf import FPDF
 
     pdf = FPDF(unit="pt", format=(layout.page_width, layout.page_height))
     pdf.set_auto_page_break(False)
@@ -922,6 +928,8 @@ def _place_art(
 
 
 def _new_pdf(width: float, height: float) -> FPDF:
+    from fpdf import FPDF
+
     pdf = FPDF(unit="pt", format=(width, height))
     pdf.set_auto_page_break(False)
     _register_fonts(pdf)
@@ -996,7 +1004,10 @@ def _register_fonts(pdf: FPDF) -> None:
 
 
 def _text_width(family: str, style: str, size: float, text: str) -> float:
-    return _wrap_probe(family, style, size).get_string_width(text)
+    with _MEASURE_LOCK:
+        probe = _measure_probe()
+        probe.set_font(family, style, size)
+        return probe.get_string_width(text)
 
 
 def _fit_text_pages(
@@ -1070,11 +1081,15 @@ def _image_for_pdf(
                 # CPU per page to change nothing anyone can see.
                 return io.BytesIO(image)
             has_alpha = opened.mode in ("RGBA", "LA") or "transparency" in opened.info
-            frame = opened.convert("RGBA" if has_alpha else "RGB")
-            if frame.mode == "RGBA":
+            if has_alpha:
+                frame = opened.convert("RGBA")
                 background = Image.new("RGB", frame.size, (255, 255, 255))
                 background.paste(frame, mask=frame.split()[-1])
                 frame = background
+            else:
+                # Image.convert("RGB") copies even an image that is already
+                # RGB: a second whole decoded page (12 MB and up) for nothing.
+                frame = opened if opened.mode == "RGB" else opened.convert("RGB")
             if printed_at is None:
                 frame.thumbnail((_EMBED_LONG_EDGE, _EMBED_LONG_EDGE), Image.Resampling.LANCZOS)
             else:
@@ -1149,31 +1164,41 @@ def _image_size(image: bytes) -> tuple[int, int]:
 
 def _wrap(text: str, family: str, style: str, size: float, max_width: float) -> list[str]:
     """Greedy word wrap measured with the real bundled font."""
-    probe = _wrap_probe(family, style, size)
     lines: list[str] = []
-    for paragraph in text.splitlines() or [text]:
-        if not paragraph.strip():
-            lines.append("")
-            continue
-        current = ""
-        for word in paragraph.split():
-            candidate = f"{current} {word}".strip()
-            if not current or probe.get_string_width(candidate) <= max_width:
-                current = candidate
-            else:
-                lines.append(current)
-                current = word
-        lines.append(current)
+    with _MEASURE_LOCK:
+        probe = _measure_probe()
+        probe.set_font(family, style, size)
+        for paragraph in text.splitlines() or [text]:
+            if not paragraph.strip():
+                lines.append("")
+                continue
+            current = ""
+            for word in paragraph.split():
+                candidate = f"{current} {word}".strip()
+                if not current or probe.get_string_width(candidate) <= max_width:
+                    current = candidate
+                else:
+                    lines.append(current)
+                    current = word
+            lines.append(current)
     return lines
 
 
-@lru_cache(maxsize=64)
-def _wrap_probe(family: str, style: str, size: float) -> FPDF:
+#: One measuring document, not one per (family, style, size): every FPDF
+#: carries its own parsed font tables (some 3.5 MB), and caching one per size
+#: up to 64 entries held ~200 MB for the life of the process. The lock makes
+#: the shared probe safe for two books assembling on two worker threads.
+_MEASURE_LOCK = threading.Lock()
+
+
+@lru_cache(maxsize=1)
+def _measure_probe() -> FPDF:
     """A throwaway document used only to measure strings with bundled fonts."""
+    from fpdf import FPDF
+
     probe = FPDF(unit="pt", format=(100, 100))
     probe.set_auto_page_break(False)
     _register_fonts(probe)
-    probe.set_font(family, style, size)
     return probe
 
 

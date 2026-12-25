@@ -146,9 +146,8 @@ def encode_page(picture: Image.Image) -> bytes:
     buffer = io.BytesIO()
     # Baseline on purpose (no optimize=, no progressive=): Pillow then encodes
     # in chunks that release the GIL, and the event loop keeps running.
-    picture.convert("RGB").save(
-        buffer, format="JPEG", quality=PAGE_JPEG_QUALITY, subsampling=0
-    )
+    frame = picture if picture.mode == "RGB" else picture.convert("RGB")
+    frame.save(buffer, format="JPEG", quality=PAGE_JPEG_QUALITY, subsampling=0)
     return buffer.getvalue()
 
 
@@ -158,14 +157,27 @@ def _judge_jpeg(image: bytes, max_side: int) -> bytes:
     with Image.open(io.BytesIO(image)) as opened:
         # A JPEG is decoded straight at the size it is shrunk to.
         opened.draft("RGB", (max_side, max_side))
-        return _shrunk_jpeg(opened.convert("RGB"), max_side)
+        opened.load()
+        frame = opened if opened.mode == "RGB" else opened.convert("RGB")
+        return _shrunk_jpeg(frame, max_side)
 
 
 def _shrunk_jpeg(picture: Image.Image, max_side: int) -> bytes:
-    copy = picture.convert("RGB") if picture.mode != "RGB" else picture.copy()
-    copy.thumbnail((max_side, max_side))
+    from PIL import Image
+
+    frame = picture if picture.mode == "RGB" else picture.convert("RGB")
+    # Resize rather than thumbnail(): thumbnail() mutates its image, which
+    # would need a full-size copy of the frame first (12 MB on a full page).
+    width, height = frame.size
+    longest = max(width, height)
+    if longest > max_side:
+        scale = max_side / longest
+        frame = frame.resize(
+            (max(1, round(width * scale)), max(1, round(height * scale))),
+            Image.Resampling.LANCZOS,
+        )
     buffer = io.BytesIO()
-    copy.save(buffer, format="JPEG", quality=88)
+    frame.save(buffer, format="JPEG", quality=88)
     return buffer.getvalue()
 
 

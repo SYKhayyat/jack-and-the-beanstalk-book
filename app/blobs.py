@@ -69,8 +69,10 @@ _PREFIX = b"R2REF1:"
 _WEBP = ".webp"
 _RAW = ".bin"
 #: Decoded bytes kept in the process, so a plate read for every page of a book
-#: is fetched and decoded once, not once per page.
-_CACHE_BYTES = 48 * 1024 * 1024
+#: is fetched and decoded once, not once per page. 16 MiB holds a book's plates
+#: and a few pages; 48 MiB was a tenth of the 512 MiB plan held for the life of
+#: the process and tipped a render into the OOM kill.
+_CACHE_BYTES = 16 * 1024 * 1024
 #: Effort 1 of 6: a third of the time of the default effort for about 2% more
 #: bytes on an illustration, and on a server with a fraction of a CPU the time
 #: is what matters (see `app.transcoding`).

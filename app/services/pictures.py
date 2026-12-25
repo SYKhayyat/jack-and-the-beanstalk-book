@@ -175,11 +175,12 @@ def encode_variants(
         if isinstance(source, Image.Image):
             image = source.convert("RGB") if source.mode != "RGB" else source
         else:
-            with Image.open(io.BytesIO(source)) as opened:
-                # A JPEG is decoded straight at (about) the widest size asked.
-                widest = max(widths)
-                opened.draft("RGB", (widest, widest * opened.height // max(1, opened.width)))
-                image = opened.convert("RGB")
+            opened = Image.open(io.BytesIO(source))
+            # A JPEG is decoded straight at (about) the widest size asked.
+            widest = max(widths)
+            opened.draft("RGB", (widest, widest * opened.height // max(1, opened.width)))
+            opened.load()
+            image = opened if opened.mode == "RGB" else opened.convert("RGB")
         for width in sorted(set(widths), reverse=True):
             if image.width > width:
                 height = max(1, round(image.height * width / image.width))

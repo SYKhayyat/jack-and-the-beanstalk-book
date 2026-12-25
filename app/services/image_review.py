@@ -104,7 +104,7 @@ def _open(data: bytes | Image.Image) -> Image.Image:
         return data.convert("RGB") if data.mode != "RGB" else data
     image = Image.open(io.BytesIO(data))
     image.load()
-    return image.convert("RGB")
+    return image if image.mode == "RGB" else image.convert("RGB")
 
 
 #: Brightness and spread are measured on a copy about this wide: a mean and a

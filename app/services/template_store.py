@@ -192,7 +192,7 @@ def working_copy(image: bytes) -> bytes:
     from PIL import Image
 
     with transcoding(), Image.open(io.BytesIO(image)) as source:
-        picture = source.convert("RGB")
+        picture = source if source.mode == "RGB" else source.convert("RGB")
         if max(picture.size) > WORKING_EDGE:
             picture.thumbnail((WORKING_EDGE, WORKING_EDGE), Image.Resampling.LANCZOS)
         out = io.BytesIO()

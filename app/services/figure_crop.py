@@ -105,8 +105,8 @@ def crop_box(figure: Box, size: tuple[int, int]) -> tuple[int, int, int, int]:
 def cut(scene: bytes, figure: Box) -> bytes:
     """The part of the scene the model redraws, as a JPEG."""
     with Image.open(io.BytesIO(scene)) as opened:
-        picture = opened.convert("RGB")
-    crop = picture.crop(crop_box(figure, picture.size))
+        picture = opened if opened.mode == "RGB" else opened.convert("RGB")
+        crop = picture.crop(crop_box(figure, picture.size))
     out = io.BytesIO()
     crop.save(out, format="JPEG", quality=95, subsampling=0)
     return out.getvalue()

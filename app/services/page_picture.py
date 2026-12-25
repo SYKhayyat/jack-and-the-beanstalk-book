@@ -69,8 +69,9 @@ def prepare_page(
     and tier 1 fails them as undecodable, which is the attempt's verdict.
     """
     try:
-        with Image.open(io.BytesIO(drawn)) as opened:
-            picture = opened.convert("RGB")
+        opened = Image.open(io.BytesIO(drawn))
+        opened.load()
+        picture = opened if opened.mode == "RGB" else opened.convert("RGB")
     except (OSError, ValueError):
         return PreparedPage(
             image=drawn,
@@ -80,8 +81,9 @@ def prepare_page(
 
     paste: dict[str, Any] = {}
     if scene is not None:
-        with Image.open(io.BytesIO(scene.image)) as opened:
-            whole = opened.convert("RGB")
+        opened = Image.open(io.BytesIO(scene.image))
+        opened.load()
+        whole = opened if opened.mode == "RGB" else opened.convert("RGB")
         picture = blend_back(whole, picture, scene.figure)
         paste = {"scene": True}
     background = _open_plate(plate, picture.size) if plate is not None else None
@@ -112,9 +114,12 @@ def prepare_page(
 def _open_plate(plate: bytes, size: tuple[int, int]) -> Image.Image | None:
     """The plate's pixels, decoded straight at (about) the drawing's size."""
     try:
-        with Image.open(io.BytesIO(plate)) as opened:
-            opened.draft("RGB", size)
-            background: Image.Image = opened.convert("RGB")
-            return background
+        opened = Image.open(io.BytesIO(plate))
+        opened.draft("RGB", size)
+        opened.load()
+        background: Image.Image = (
+            opened if opened.mode == "RGB" else opened.convert("RGB")
+        )
+        return background
     except (OSError, ValueError):
         return None

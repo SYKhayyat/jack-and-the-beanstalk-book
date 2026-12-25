@@ -26,8 +26,6 @@ import io
 import logging
 from collections.abc import Callable, Mapping
 
-from pypdf import PdfReader
-
 from app.moderation import ContentIssue, about_issues, first_issue_message
 from app.services.content_screen import ContentScreen
 from app.services.image_providers.base import ProviderError
@@ -438,6 +436,8 @@ def count_pages(pdf: bytes) -> int:
     Raises:
         PrintError: if the file cannot be read or has no page.
     """
+    from pypdf import PdfReader
+
     try:
         pages = len(PdfReader(io.BytesIO(pdf)).pages)
     except Exception as exc:
