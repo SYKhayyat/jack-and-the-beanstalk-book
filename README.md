@@ -1330,7 +1330,7 @@ warning line, never a failed book.
 | `MAX_GENERATIONS_PER_MINUTE` | `30` | Per-client abuse brake for billable requests; Render's blueprint uses `12`. |
 | `STORAGE_DIR` | `./storage` | Created on startup |
 | `DRAFT_RETENTION_HOURS` | `24` | How long an uploaded photo and the portraits made from it are kept. Swept on boot and hourly. |
-| `BOOK_RETENTION_DAYS` | `7` | How long a finished (or failed) book is kept after it started; then its portrait, pages and PDF are deleted. |
+| `BOOK_RETENTION_DAYS` | `30` | How long a finished (or failed) book is kept after it started; then its portrait, pages and PDF are deleted. |
 | `DATABASE_URL` | *(empty)* | Postgres URL (Neon pooled endpoint). Set = the database is Postgres and survives redeploys; empty = a local SQLite file under `STORAGE_DIR`, created and migrated on boot. Both run the same schema and the same code. |
 | `STRIPE_SECRET_KEY` | *(empty)* | Stripe **sandbox** secret key (`sk_test_...`). Set = wallets, top-ups, a 99¢ per-book fee and card refunds; empty = free books, free pictures, no wallet page. |
 | `PICTURE_PRICE_CENTS` | `15` | What one picture drawn beyond a book's own fee costs (a portrait, a redraw, a replaced face's pages), taken from the wallet as it is drawn. The book's own cover and story pages are inside its fee. |
@@ -1356,7 +1356,7 @@ The printed editions and their prices live in `app/services/print/products.py`, 
 portraits made from it are deleted after `DRAFT_RETENTION_HOURS` (a day by
 default — the review flow only needs minutes); an unpaid book, with its
 portrait, pages and PDF, is deleted `BOOK_RETENTION_DAYS` after it was last
-changed (a week by default). A book still pending or rendering is never expired,
+changed (30 days by default). A book still pending or rendering is never expired,
 and neither is a book that was paid for or has a print order placed, being
 placed or unsettled: what someone bought is kept (A9). The sweep runs once at
 boot and then hourly, in both storage modes. Deleting the account (the privacy

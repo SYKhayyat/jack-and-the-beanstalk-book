@@ -231,7 +231,7 @@ def test_the_reader_sets_every_page_as_a_book(finished: tuple[TestClient, str]) 
 def test_a_finished_book_says_when_it_goes_and_what_to_do_next(
     finished: tuple[TestClient, str],
 ) -> None:
-    """I6/I4: the footer promises seven days; the page says which day, and the
+    """I6/I4: the footer says how long; the page says which day, and the
     finished book offers somewhere to go next as well as something to read."""
     client, book_id = finished
     html = client.get(f"/books/{book_id}").text

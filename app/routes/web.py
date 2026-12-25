@@ -314,7 +314,7 @@ def book_page(
             "as you need.",
             "pdf_url": f"/book-media/{book_id}/pdf" if state == BookStatus.COMPLETE else None,
             "sources_url": f"/book-media/{book_id}/sources.zip",
-            # The footer has always promised seven days; this book says which
+            # The footer states how long books are kept; this book says which
             # day that is, and raises its voice when the day is close (I6).
             "expires_at": expires_at,
             "expiring_soon": expiring_soon,

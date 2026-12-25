@@ -460,7 +460,7 @@ class Settings(BaseSettings):
         ),
     )
     book_retention_days: int = Field(
-        default=7,
+        default=30,
         ge=1,
         le=365,
         description=(

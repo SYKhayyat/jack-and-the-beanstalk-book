@@ -89,6 +89,10 @@ services:
         sync: false
 
 
+      # Days a finished book (and its PDF) stays downloadable.
+      - key: BOOK_RETENTION_DAYS
+        value: "30"
+
       # Per-client abuse brake. A book charges one per picture up front, so keep
       # this well above a book's size; OPENAI_IMAGES_PER_MINUTE is the real cap.
       - key: MAX_GENERATIONS_PER_MINUTE

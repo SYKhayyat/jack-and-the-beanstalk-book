@@ -363,7 +363,7 @@ class TestTheSweep:
             generation_id="old-draft",
         )
         container.book_store.save_status("old-book", BookStatus.COMPLETE, [])
-        _age_book(container.engine, "old-book", 8 * DAY)
+        _age_book(container.engine, "old-book", 31 * DAY)
 
         assert expire_once(container) == (1, 1)
 

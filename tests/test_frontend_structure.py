@@ -427,7 +427,7 @@ def test_one_header_on_every_screen(
     for html in (shelf_html, studio_html, about_html, book_html):
         assert 'class="site-header"' in html
         assert 'class="wordmark" href="/"' in html
-        assert "Books are kept for 7 days." in html
+        assert "Books are kept for 30 days." in html
 
 
 # --- the studio ------------------------------------------------------------------------
