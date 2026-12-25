@@ -164,3 +164,17 @@ class TestFiguresAreNeverPastedOver:
         assert result.pasted is False
         assert result.spared is True
         assert result.image is drawn
+
+
+def test_a_warmed_sky_leaves_no_block_where_the_plate_goes_back() -> None:
+    """The model shifts a whole sky by a little; the paste must not show its edge."""
+    warmed = tuple(v + 20 for v in SKY)
+    drawn = Image.new("RGB", SIZE, warmed)
+    ImageDraw.Draw(drawn).ellipse((100, 200, 260, 540), fill=FIGURE)
+    ImageDraw.Draw(drawn).rectangle((620, 100, 660, 300), fill=(240, 220, 90))
+    result = paste_plate_back(drawn, _plate(), (SLOT,))
+    assert result.pasted is True
+    assert result.restored > 0.0
+    for x in range(0, SIZE[0], 20):
+        for got, want in zip(_pixel(result.image, (x, 50)), warmed, strict=True):
+            assert abs(got - want) <= 2
