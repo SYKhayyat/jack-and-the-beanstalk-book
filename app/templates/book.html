@@ -163,11 +163,16 @@
   </section>
 
   <section class="progress-block{% if status == 'complete' %} hidden{% endif %}" id="progress-block" aria-label="Progress">
-    <div class="progress-track" role="progressbar" aria-label="Pictures drawn" aria-valuemin="0" aria-valuemax="{{ tiles|length }}" aria-valuenow="{{ done_count }}" id="progress-track">
+    <div class="progress-track" role="progressbar" aria-label="Pictures ready" aria-valuemin="0" aria-valuemax="{{ tiles|length }}" aria-valuenow="{{ done_count }}" id="progress-track">
       <div class="progress-fill" id="progress-fill" style="width: {{ (100 * done_count / tiles|length)|round(1) }}%"></div>
     </div>
+    {#- The caption names the stage the book is in, in the same plain words the
+        poll uses (todo 11-17 #2), and carries one count only: pictures ready
+        of the pictures in the book. The wait before the first picture is a
+        stage of its own — a book that has not started yet says so instead of
+        showing "0 of 21" with nothing happening. #}
     <p class="progress-caption" id="progress-caption" role="status" aria-live="polite">
-      {% if status == "failed" %}{{ done_count }} of {{ tiles|length }} pictures — this book stopped early.{% else %}Drawing your book — {{ done_count }} of {{ tiles|length }} pictures ready.{% endif %}
+      {% if status == "failed" %}{{ done_count }} of {{ tiles|length }} pictures — this book stopped early.{% elif phase == "paused" %}Drawing is paused for a moment. Everything drawn so far is kept — this book carries on by itself.{% elif phase == "assembling" %}Every picture is drawn — putting the book together.{% elif phase == "preparing" or status == "pending" %}Getting the pictures ready — the drawing starts in a moment.{% else %}Drawing the pictures — {{ done_count }} of {{ tiles|length }} pictures ready.{% endif %}
     </p>
     {#- Ran out of wallet money: said once, and easy to put away. The button
         that reads the rest is in the failed row below (B4). #}

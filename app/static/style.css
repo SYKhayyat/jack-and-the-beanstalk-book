@@ -1907,10 +1907,24 @@ dialog.modal form {
 
 .reader {
   --page-w: min(100%, 760px);
-  --page-h: var(--page-w);
+  /* The shape of one page of this book (height over width), as its PDF sets
+     it. reader-layout.js measures the window and writes the page's size; until
+     then a page is already the book's own shape, so nothing is laid out
+     square and then jumps, and no leaf is ever a shape the book is not
+     (todo 11-17 #1). */
+  --page-shape: 1;
+  --page-h: calc(var(--page-w) * var(--page-shape));
   --story-size: 21px;
   position: relative;
   margin: 0 auto 8px;
+}
+/* Tall (US Letter, 8.5 x 11) and wide (11 x 8.5): the same ratios as
+   PAGE_SHAPE in reader-layout.js. */
+.reader[data-format="letter"] {
+  --page-shape: 1.2941;
+}
+.reader[data-format="wide"] {
+  --page-shape: 0.7727;
 }
 .reader-book {
   position: relative;
@@ -2227,8 +2241,10 @@ dialog.modal form {
 .copyright-line {
   margin: 0;
   /* The PDF's point sizes, scaled to the page on screen (the page is the
-     container): 612pt across the PDF's page, never too small to read. */
-  font-size: clamp(calc(var(--line-size) * 0.8px), calc(var(--line-size) * 0.19cqw), calc(var(--line-size) * 1.15px));
+     container): 612pt across the PDF's page. The floor is the printed size of
+     the line, so a small page never shrinks the notice to nothing (it was
+     8 px on a phone, a strange size beside the story's type). */
+  font-size: clamp(calc(var(--line-size) * 1.05px), calc(var(--line-size) * 0.19cqw), calc(var(--line-size) * 1.15px));
   line-height: 1.5;
   max-width: 34em;
 }
