@@ -160,9 +160,9 @@ payloads without a network call or a credential.
   through Lulu's file validation yet.
 - A physical proof copy. The sandbox prints nothing, so colour, the gloss
   cover and the letterboxing on cream paper have not been seen on paper.
-- `docs/sample-book.pdf` shows the real layout and cover, but its twenty story
-  pages are the mock artist's labelled demo pictures. It was made offline so
-  that no image call was paid for.
+- `docs/sample-book.pdf` is a real book: Little Red Riding Hood, 24 pages,
+  drawn by the real image model from a photo on 25 December 2026. It is the
+  file on screen, not a printed proof.
 
 ## Verification
 

@@ -47,6 +47,7 @@ __all__ = [
     "BookSummary",
     "CharacterReference",
     "ResumedBook",
+    "StoredPicture",
     "page_totals",
 ]
 
@@ -147,6 +148,16 @@ class BookRecord:
     settings: CartoonSettings = field(default_factory=CartoonSettings)
     #: The page shape the book is set in; the viewer may change it.
     book_format: BookFormat = BookFormat.SQUARE
+
+
+@dataclass(frozen=True, slots=True)
+class StoredPicture:
+    """A finished picture with the verdict it passed."""
+
+    image: bytes
+    review: list[dict[str, Any]]
+    attempt_count: int
+    chosen_attempt: int
 
 
 class BookStore:
@@ -384,6 +395,18 @@ class BookStore:
         best_effort: bool = False,
     ) -> None:
         """Store the cover's verdicts and which attempt was kept (T9)."""
+        raise NotImplementedError
+
+    def books_of_story(self, user_id: str, story_key: str) -> list[str]:
+        """This account's books of one story, newest first (`reuse`)."""
+        raise NotImplementedError
+
+    def finished_picture(self, book_id: str, page_number: int) -> StoredPicture | None:
+        """A picture that passed review, with its verdict; 0 is the cover.
+
+        None for a picture that is missing, unreviewed, or only the best of
+        several failed tries: none of those is worth copying.
+        """
         raise NotImplementedError
 
     def unreviewed_pages(self, book_id: str) -> set[int]:

@@ -33,7 +33,8 @@ ask which item to take; do not silently pick from the queue.
    photo on 25 December 2026, run on a laptop).
 6. **What I did** — [`docs/print-write-up.md`](docs/print-write-up.md), with
    the price arithmetic in
-   [`docs/print-business-model.md`](docs/print-business-model.md).
+   [`docs/print-business-model.md`](docs/print-business-model.md). The
+   one-page summary is [`WRITEUP.md`](WRITEUP.md).
 
 Post the same links in Canvas and in Slack, only after the private-window
 pass below. The script to paste is at the bottom of this file.

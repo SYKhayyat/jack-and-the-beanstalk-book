@@ -57,6 +57,7 @@ from app.services.book_store import (
     BookSummary,
     CharacterReference,
     ResumedBook,
+    StoredPicture,
     page_totals,
 )
 from app.services.media import media_type_for
@@ -328,6 +329,47 @@ class DatabaseBookStore(BookStore):
                 .order_by(BookRow.created_at.desc())
                 .limit(1)
             ).scalar_one_or_none()
+
+    def books_of_story(self, user_id: str, story_key: str) -> list[str]:
+        if not user_id:
+            return []
+        with self._engine.connect() as conn:
+            return list(
+                conn.execute(
+                    select(BookRow.id)
+                    .where(BookRow.user_id == user_id, BookRow.story_key == story_key)
+                    .order_by(BookRow.created_at.desc())
+                    .limit(20)
+                ).scalars()
+            )
+
+    def finished_picture(self, book_id: str, page_number: int) -> StoredPicture | None:
+        if page_number == COVER_PAGE:
+            query = select(
+                BookRow.cover.label("image"),
+                BookRow.cover_review.label("review"),
+                BookRow.cover_attempt_count.label("attempt_count"),
+                BookRow.cover_chosen_attempt.label("chosen_attempt"),
+                BookRow.cover_best_effort.label("best_effort"),
+            ).where(BookRow.id == book_id)
+        else:
+            query = select(
+                BookPageRow.image,
+                BookPageRow.review,
+                BookPageRow.attempt_count,
+                BookPageRow.chosen_attempt,
+                BookPageRow.best_effort,
+            ).where(BookPageRow.book_id == book_id, BookPageRow.page_number == page_number)
+        with self._engine.connect() as conn:
+            row = conn.execute(query).one_or_none()
+        if row is None or row.image is None or not row.review or row.best_effort:
+            return None
+        return StoredPicture(
+            image=row.image,
+            review=row.review,
+            attempt_count=row.attempt_count,
+            chosen_attempt=row.chosen_attempt or 1,
+        )
 
     # --- status ----------------------------------------------------------------
 

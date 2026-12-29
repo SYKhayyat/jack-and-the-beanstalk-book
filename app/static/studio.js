@@ -132,7 +132,7 @@ function wireSection(key, el) {
     void makeComic(key, reasons);
   });
   action(el, "advanced").addEventListener("click", () => openAdvanced(key));
-  action(el, "again").addEventListener("click", () => void makeComic(key));
+  action(el, "again").addEventListener("click", () => void makeComic(key, [], true));
   part(el, "remember")?.addEventListener("change", (event) => {
     draft.remember = event.target.checked;
     persist();
@@ -595,8 +595,9 @@ function starGender() {
   return draft.sections.star?.photoGender || null;
 }
 
-/* Draws the section's portrait; true once it has one. */
-async function makeComic(key, reasons = []) {
+/* Draws the section's portrait; true once it has one. A photo a saved book was
+   made from gets that portrait back, free, unless `fresh` asks for a new one. */
+async function makeComic(key, reasons = [], fresh = false) {
   if (busy.has(key)) return false;
   if (!starGender()) {
     location.hash = "name";
@@ -616,6 +617,7 @@ async function makeComic(key, reasons = []) {
     body.append("story", story);
     if (key !== "star") body.append("character", key);
     for (const reason of reasons) body.append("reason", reason);
+    if (fresh) body.append("fresh", "true");
     const payload = await api.cartoonify(body);
     data.generationId = payload.generation_id;
     data.chosenId = payload.generation_id;
@@ -627,9 +629,12 @@ async function makeComic(key, reasons = []) {
     for (const chip of sectionEls.get(key).querySelectorAll('.review input[name="reason"]')) {
       chip.checked = false;
     }
+    const several = data.candidateUrls.length > 1 ? "Pick the take you like best." : "";
     showMessage(
       key,
-      data.candidateUrls.length > 1 ? "Pick the take you like best." : "",
+      payload.reused
+        ? "You've used this photo before, so here is its portrait again, free. “Just draw it again” makes a new one."
+        : several,
     );
     if (key === "star") void rememberChild();
     return true;

@@ -39,6 +39,7 @@ from app.models import (
     RejectionFeedback,
     RejectionReason,
     SkinTone,
+    StoryEdition,
 )
 from app.models.labels import choices_for
 from app.routes.auth import CurrentSessionDep
@@ -47,7 +48,10 @@ from app.routes.book_access import user_id as _user_id
 from app.routes.settings_form import cartoon_settings_from_form
 from app.services.concurrency import GateTimeout
 from app.services.images import InvalidImage, decode_upload
+from app.services.media import media_type_for
 from app.services.pipeline import UnknownGeneration
+from app.services.prompts import build_cartoon_prompt, build_cast_portrait_prompt
+from app.services.reuse import portrait_from_a_book
 from app.services.storage import Draft, candidate_url, draft_urls
 from app.services.story_settings import story_rules
 from app.services.switches import SWITCH_NEW_BOOKS
@@ -112,6 +116,9 @@ async def cartoonify(
     # in the form is called; it simply repeats. Aliased so the Python side can
     # read as a plural without the two drifting apart.
     reasons: Annotated[list[str] | None, Form(alias="reason")] = None,
+    fresh: bool = Form(
+        False, description="Draw a new take even when a saved book has this photo's portrait."
+    ),
 ) -> dict[str, object]:
     """Turn the upload into a cartoon portrait and stop there.
 
@@ -121,6 +128,10 @@ async def cartoonify(
     page calls. The optional `reason` fields carry the review stage's
     closed-set feedback as prompt corrections — no free text ever arrives
     here, so nothing the visitor writes can reach a prompt.
+
+    A photo one of the account's saved books was already made from, with the
+    same look, gets that book's portrait back: nothing is drawn or charged.
+    Ticked fixes or `fresh` ask for a new drawing.
     """
     # The operator's stop button (Idea 10) is the first thing asked: nothing
     # is read, drawn or charged while new work is paused.
@@ -141,6 +152,17 @@ async def cartoonify(
     # Read the upload before billing anything: a missing, oversized or
     # unreadable file never reaches the model, so it must not spend quota.
     raw = await _read_upload(photo, container)
+    owner = _user_id(session)
+    if owner and not reasons and not fresh:
+        reused = await _portrait_already_drawn(
+            container, raw, owner, edition, cast_key, settings
+        )
+        if reused is not None:
+            payload = _cartoon_payload(
+                reused, settings, container.settings.generation_timeout_seconds
+            )
+            payload.update(provider_call_count=0, billed_image_count=0, reused=True)
+            return payload
     # The brake comes first: a request refused for being over this minute's
     # allowance never touches the wallet, so there is nothing to give back.
     # The fixed class account is exempt so repeated reviews are not blocked.
@@ -150,7 +172,6 @@ async def cartoonify(
     # A portrait is a purchase like any other picture: its price is taken before
     # the model is asked, so an account that cannot pay draws nothing. The
     # reference comes back so unused candidates can be returned to the wallet.
-    owner = _user_id(session)
     try:
         portrait_charge = await asyncio.to_thread(
             _charge_portrait, container, owner, settings.candidates
@@ -288,6 +309,54 @@ async def choose_candidate(
 
 
 # --- shared helpers ---------------------------------------------------------
+
+
+async def _portrait_already_drawn(
+    container: ContainerDep,
+    raw: bytes,
+    owner: str,
+    edition: StoryEdition,
+    cast_key: str,
+    settings: CartoonSettings,
+) -> Draft | None:
+    """A draft made from a saved book's portrait of this very photo, or None."""
+    books = container.book_store
+    if not await asyncio.to_thread(books.books_of_story, owner, edition.key):
+        return None
+
+    def work() -> Draft | None:
+        decoded = decode_upload(raw)
+        portrait = portrait_from_a_book(
+            books,
+            user_id=owner,
+            story_key=edition.key,
+            character=cast_key,
+            photo=decoded.data,
+            settings=settings,
+        )
+        if portrait is None:
+            return None
+        draft = Draft(
+            generation_id=uuid4().hex,
+            settings=settings,
+            cartoon_prompt=(
+                build_cast_portrait_prompt(edition, cast_key, settings)
+                if cast_key
+                else build_cartoon_prompt(settings, story=edition)
+            ),
+            candidates=(portrait,),
+            candidate_media_types=(media_type_for(portrait),),
+            photo_data=decoded.data,
+            photo_media_type=decoded.media_type,
+            provider="reused",
+            model="reused",
+            cast_key=cast_key,
+            story_key=edition.key,
+        )
+        container.store.save_draft(draft)
+        return draft
+
+    return await _run_gated(container, work, "cartoonify")
 
 
 def _charge_portrait(container: ContainerDep, user_id: str | None, count: int) -> str | None:

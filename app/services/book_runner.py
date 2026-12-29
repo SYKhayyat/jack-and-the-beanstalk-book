@@ -59,6 +59,7 @@ from app.services.book_store import (
     BookStore,
     CharacterReference,
     ResumedBook,
+    StoredPicture,
 )
 from app.services.concurrency import ConcurrencyGate, GateTimeout, Slot
 from app.services.costs import CostLedger, cost_scope
@@ -103,6 +104,7 @@ from app.services.prompts import (
     render_book_page,
     scene_for,
 )
+from app.services.reuse import pictures_from_twins
 from app.services.reviewer import (
     ImageReviewer,
     ReviewAnswer,
@@ -1481,7 +1483,27 @@ class BookRunner:
                     stages.pop(page_number, None)
                 await paint()
 
+            async def _use_donated(page: BookPage, picture: StoredPicture) -> _Drawn:
+                await asyncio.to_thread(
+                    self._book_store.save_page,
+                    book_id,
+                    page.number,
+                    picture.image,
+                    review=picture.review,
+                    attempt_count=picture.attempt_count,
+                    chosen_attempt=picture.chosen_attempt,
+                )
+                await self._warm_picture(book_id, page_slot(page.number), picture.image)
+                costs[page.number] = ("reused", 0, 0)
+                await mark(page.number, "done")
+                return _Drawn(
+                    page=render_book_page(page, artwork.settings, prompt_name=prompt_name),
+                    size=len(picture.image),
+                )
+
             async def _render_page(page: BookPage) -> _Drawn:
+                if page.number in donated:
+                    return await _use_donated(page, donated[page.number])
                 premade = _premade_for(page, artwork, requested_fixes)
                 if premade is not None:
                     return await _use_premade(page, premade)
@@ -1754,12 +1776,39 @@ class BookRunner:
             await paint()
             await self._stop_if_paused()
             to_render = [page for page in pages if page.number in target]
+            # Pictures an earlier book of this account already has, drawn from
+            # the same inputs, are copied rather than drawn and paid for again.
+            # A page the owner asked to have fixed is always drawn.
+            donated = await asyncio.to_thread(
+                pictures_from_twins,
+                self._book_store,
+                self._templates,
+                record,
+                (target | ({COVER_NUMBER} if draw_cover else set())) - requested_fixes.keys(),
+            )
+            if donated:
+                logger.info(
+                    "book.reused id=%s user=%s pictures=%d", book_id, user, len(donated)
+                )
 
             # The cover is drawn alongside the pages, not before them: no page
             # uses it as a reference, so waiting for it only added a whole
             # draw-and-check cycle to every book.
             # The cover takes its turn among the pages' draws: it is as much work.
             async def run_cover() -> bytes:
+                if COVER_NUMBER in donated:
+                    picture = donated[COVER_NUMBER]
+                    await asyncio.to_thread(
+                        self._book_store.save_cover,
+                        record.book_id,
+                        picture.image,
+                        review=picture.review,
+                        attempt_count=picture.attempt_count,
+                        chosen_attempt=picture.chosen_attempt,
+                    )
+                    await self._warm_picture(book_id, page_slot(COVER_NUMBER), picture.image)
+                    await mark(COVER_NUMBER, "done")
+                    return picture.image
                 return await self._render_cover(
                     record,
                     edition,
@@ -1850,7 +1899,7 @@ class BookRunner:
                     subtitle=edition.subtitle_for(record.about.prompt_name),
                 )
             )
-            if whole_book:
+            if whole_book and not donated:
                 await asyncio.to_thread(
                     self._book_store.record_drawn_seconds, book_id, monotonic() - started
                 )
