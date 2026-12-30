@@ -45,7 +45,7 @@ async function deleteFromDrawer(button) {
       grid.replaceWith(
         Object.assign(document.createElement("p"), {
           className: "library-empty",
-          textContent: "No books yet. Start one — it takes a photo and a few minutes.",
+          textContent: "No books yet. Start one — it takes a photo and a bit of time.",
         }),
       );
     }

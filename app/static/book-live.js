@@ -457,7 +457,7 @@ function apply(payload) {
     // wait is named as preparing as well (todo 11-17 #2): it used to read
     // "0 of 21 pictures ready" and said nothing about what was going on.
     caption(
-      withTimeLeft("Getting the pictures ready — the drawing starts in a moment.", payload),
+      "Getting the pictures ready — this takes a bit.",
       "Getting the pictures ready",
     );
   } else if (payload.phase === "assembling") {
@@ -477,12 +477,9 @@ function apply(payload) {
     const tally = `${done} of ${total} pictures ready`;
     const stage = stageWords(stages);
     caption(
-      withTimeLeft(
-        isWorking(payload, inFlight) || quietPolls < RESTING_AFTER_POLLS
-          ? `${stage} — ${tally}.`
-          : `${tally}. The pencil is resting for a moment — it picks up again on its own.`,
-        payload,
-      ),
+      isWorking(payload, inFlight) || quietPolls < RESTING_AFTER_POLLS
+        ? `${stage} — ${tally}. This takes a bit.`
+        : `${tally}. The pencil is resting for a moment — it picks up again on its own.`,
       `${stage} — ${tally}`,
     );
   }
@@ -514,25 +511,6 @@ function stageWords(stages) {
   if (checking) return "Checking the pictures";
   if (pages.length === 1 && Number(pages[0][0]) === 0) return "Drawing the cover";
   return "Drawing the pictures";
-}
-
-/**
- * The caption with about how long the book has left (A9), when the server
- * gave an estimate: the median time of the last whole books, counted from
- * when this one started. Rounded so it does not tick like a stopwatch, and
- * never a negative number: a book running over says it is nearly there, and
- * one well past the estimate says nothing about time at all.
- */
-function withTimeLeft(sentence, payload) {
-  const expected = Number(payload.expected_seconds);
-  const started = Number(payload.job_started);
-  if (!(expected > 0) || !(started > 0)) return sentence;
-  const left = expected - (Date.now() / 1000 - started);
-  if (left < -60) return sentence;
-  if (left <= 10) return `${sentence} Almost done.`;
-  if (left < 60) return `${sentence} About ${Math.ceil(left / 10) * 10} seconds left.`;
-  const minutes = Math.round(left / 60);
-  return `${sentence} About ${minutes} ${minutes === 1 ? "minute" : "minutes"} left.`;
 }
 
 /** Whether any page is being drawn or checked right now. */
