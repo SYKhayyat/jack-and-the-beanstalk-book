@@ -117,6 +117,9 @@ services:
         value: "24"
       - key: BOOK_PAGE_CONCURRENCY
         value: "24"
+      # A second paid copy of a picture call, only once the first is truly stuck.
+      - key: BACKUP_CALL_SECONDS
+        value: "60"
       # Once a book has cost its own fee, a page that did not pass is not
       # drawn again — it keeps the best picture it has and the book still
       # finishes. Run 1 (2026-11-11) spent $1.58 a book against the 99¢ price,
