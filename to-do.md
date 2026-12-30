@@ -90,9 +90,8 @@ pass below. The script to paste is at the bottom of this file.
       it cannot be used as a share link (or the reverse).
 - [x] The receipt shows what was paid, not the current price; a corrupt PDF is
       refused instead of quoted at a guessed size.
-- [ ] Paste the Lulu **sandbox** keys into Render (`LULU_CLIENT_KEY`,
-      `LULU_CLIENT_SECRET`) and switch `PRINT_PROVIDER` from `mock` to `lulu`
-      to see a real sandbox print job. **Status: open — not verified in this repo (needs the Render dashboard).**
+- [x] Lulu **sandbox** keys are on Render and `PRINT_PROVIDER=lulu`
+      (checked through the Render API, 29 Dec).
 - [ ] Post the six hand-in links in Canvas and in Slack (the text is below). **Status: open — not verified in this repo (posting is a human action).**
 
 ## Accounts and money — Stripe sandbox
