@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import base64
 import io
+import time
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -11,6 +13,7 @@ from PIL import Image
 
 from app.config import Settings
 from app.services.image_providers.base import ImageRequest, ProviderError, ProviderUnavailable
+from app.services.image_providers.openai_provider import _rate_limit_delay
 from app.services.image_providers.openrouter_provider import OpenRouterImageProvider
 from app.services.image_providers.registry import build_provider
 
@@ -76,3 +79,23 @@ def test_the_setting_builds_it_and_a_missing_key_says_which() -> None:
         build_provider(
             Settings(_env_file=None, image_provider="openrouter", openrouter_api_key="")
         )
+
+
+class _Rejected(Exception):
+    def __init__(self, status_code: int, headers: dict[str, str], source: str = "") -> None:
+        super().__init__(f"{status_code} {source}")
+        self.status_code = status_code
+        self.response = SimpleNamespace(headers=headers)
+        self.body = {"metadata": {"limit_source": source}}
+
+
+def test_a_full_in_flight_budget_is_waited_out_but_an_empty_balance_is_not() -> None:
+    full = _Rejected(402, {"retry-after": "3"}, "openrouter_in_flight_budget")
+    assert _rate_limit_delay(full, 0) == 3
+    assert _rate_limit_delay(_Rejected(402, {}, "openrouter_credits"), 0) is None
+
+
+def test_a_new_account_limit_waits_until_the_reset_time() -> None:
+    reset = str(int((time.time() + 30) * 1000))
+    wait = _rate_limit_delay(_Rejected(429, {"x-ratelimit-reset": reset}), 0)
+    assert wait is not None and 28 < wait <= 30

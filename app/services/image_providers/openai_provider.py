@@ -64,19 +64,30 @@ _MAX_RATE_LIMIT_WAIT = 60.0
 
 
 def _rate_limit_delay(exc: Exception, attempt: int) -> float | None:
-    """Seconds to wait before re-sending after a 429, or None if not retryable.
+    """Seconds to wait before re-sending a rejected call, or None if not retryable.
 
-    Out-of-quota is also a 429 but waiting will not fix it, so it is not retried.
+    A 429 is retried, except out-of-quota: waiting will not fix that. So is
+    OpenRouter's 402 for a full in-flight budget, which clears as the running
+    requests settle; its other 402s mean the money is gone.
     """
-    if getattr(exc, "status_code", None) != 429:
-        return None
-    if getattr(exc, "code", None) == "insufficient_quota":
+    status = getattr(exc, "status_code", None)
+    if status == 402:
+        body = getattr(exc, "body", None)
+        metadata = body.get("metadata") if isinstance(body, dict) else None
+        source = metadata.get("limit_source") if isinstance(metadata, dict) else None
+        if source != "openrouter_in_flight_budget":
+            return None
+    elif status != 429 or getattr(exc, "code", None) == "insufficient_quota":
         return None
     headers = getattr(getattr(exc, "response", None), "headers", None) or {}
     try:
         wait = float(headers.get("retry-after", ""))
     except (TypeError, ValueError):
-        wait = 5.0 * (2**attempt)
+        try:
+            # OpenRouter's new-account limit says when instead: epoch milliseconds.
+            wait = float(headers.get("x-ratelimit-reset", "")) / 1000 - time.time()
+        except (TypeError, ValueError):
+            wait = 5.0 * (2**attempt)
     return min(max(wait, 1.0), _MAX_RATE_LIMIT_WAIT)
 
 
@@ -151,6 +162,8 @@ class OpenAIImageProvider(ImageProvider):
     name = "openai"
     #: How errors name this service.
     label = "OpenAI"
+    #: How often a rejected call is re-sent.
+    rate_limit_retries = _RATE_LIMIT_RETRIES
     #: None leaves the SDK's own default (and OPENAI_BASE_URL) in charge.
     base_url: str | None = None
 
@@ -243,7 +256,7 @@ class OpenAIImageProvider(ImageProvider):
             size,
         )
 
-        for attempt in range(_RATE_LIMIT_RETRIES + 1):
+        for attempt in range(self.rate_limit_retries + 1):
             clock = call_clock.get()
             if self._pacer is not None:
                 if clock is not None:
@@ -257,12 +270,14 @@ class OpenAIImageProvider(ImageProvider):
                 return self._send(references, request.prompt, size, n)
             except Exception as exc:  # the SDK raises a wide range of exception types
                 delay = _rate_limit_delay(exc, attempt)
-                if delay is not None and attempt < _RATE_LIMIT_RETRIES:
+                if delay is not None and attempt < self.rate_limit_retries:
                     # A rate-limit rejection is refused before generating, so it
                     # is not billed: waiting and re-sending cannot double-charge.
                     logger.warning(
                         "openai.rate_limited label=%s retry_in=%.1fs", request.label, delay
                     )
+                    if clock is not None:
+                        clock.pacing = True  # not out, so not slow: no backup call
                     time.sleep(delay)
                     continue
                 # Redact the key and drop the cause: a transport error can embed the

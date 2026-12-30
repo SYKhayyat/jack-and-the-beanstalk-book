@@ -26,6 +26,9 @@ class OpenRouterImageProvider(OpenAIImageProvider):
     name = "openrouter"
     label = "OpenRouter"
     base_url = "https://openrouter.ai/api/v1"
+    #: A small balance may only hold a few pictures in flight, so a whole book
+    #: takes several rounds of waiting.
+    rate_limit_retries = 10
 
     def __init__(self, api_key: str, **options: object) -> None:
         if not api_key.strip():

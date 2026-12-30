@@ -112,6 +112,11 @@ services:
       # this well above a book's size; OPENAI_IMAGES_PER_MINUTE is the real cap.
       - key: MAX_GENERATIONS_PER_MINUTE
         value: "200"
+      # A book is 21 pictures; both must cover that for all to start at once.
+      - key: MAX_CONCURRENT_GENERATIONS
+        value: "24"
+      - key: BOOK_PAGE_CONCURRENCY
+        value: "24"
       # Once a book has cost its own fee, a page that did not pass is not
       # drawn again — it keeps the best picture it has and the book still
       # finishes. Run 1 (2026-11-11) spent $1.58 a book against the 99¢ price,
