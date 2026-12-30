@@ -4046,3 +4046,6 @@ body.in-story-time {
 .chip[hidden] {
   display: none;
 }
+
+.field-help.error { color: var(--berry-dark); }
+.tries-note { font-size: 0.85rem; opacity: 0.7; }

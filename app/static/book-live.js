@@ -157,6 +157,7 @@ function show(wanted, { animate = true, half = "art" } = {}) {
   if (!animate) spreads.forEach((spread, position) => (spread.hidden = position !== index));
   const { hash, label } = spreadName(index);
   document.getElementById("page-label").textContent = label;
+  showTries();
   history.replaceState(null, "", `#${hash}`);
   document.getElementById("turn-back").disabled = index === 0;
   document.getElementById("turn-next").disabled = index === lastIndex;
@@ -170,6 +171,13 @@ function show(wanted, { animate = true, half = "art" } = {}) {
   }
   preloadAround(index);
   readHere();
+}
+
+/* How many of its allowed attempts the picture on screen took. */
+function showTries() {
+  const tries = isPicture(index) ? Number(spreads[index].dataset.attempts) || 0 : 0;
+  const allowed = document.body.dataset.maxAttempts;
+  document.getElementById("tries-note").textContent = tries ? `Attempt ${tries} of ${allowed}` : "";
 }
 
 /* Hidden pages are lazy, so a page would only start downloading when turned
@@ -385,8 +393,11 @@ function apply(payload) {
     const number = Number(entry.number);
     if (!positionOfPicture.has(number)) continue;
     if (entry.status === "done") done += 1;
+    const spread = spreads[positionOfPicture.get(number)];
+    spread.dataset.attempts = stages[String(number)]?.attempt || entry.attempts || 0;
     paint(number, entry, stages[String(number)]);
   }
+  showTries();
   followThePictures(pages, state);
   const total = pictureCount;
   const inFlight = Object.values(stages);

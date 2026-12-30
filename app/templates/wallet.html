@@ -19,6 +19,9 @@
         wallet as it is drawn. If the wallet cannot cover one, the drawing stops
         there and the pictures already made are kept.{% endif %}
       </p>
+      {% if average_cost %}
+      <p class="field-help" id="average-cost">Book fee {{ price_label }} · average cost to us of drawing one book {{ average_cost }}.</p>
+      {% endif %}
       {% else %}
       <p class="field-help">
         Payments are not configured on this deployment, so books are made without a

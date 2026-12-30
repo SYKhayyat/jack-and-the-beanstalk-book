@@ -25,7 +25,7 @@
         <label for="about-age">How old is <span data-role="star-name">the star</span>?</label>
         <select id="about-age" name="about_age">
           <option value="">—</option>
-          {% for n in range(1, 100) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+          {% for n in range(1, 15) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
         </select>
       </div>
       <div class="field grow">
@@ -33,7 +33,7 @@
         <input type="text" id="about-title" name="about_title" maxlength="60" placeholder="an astronaut">
       </div>
     </div>
-    <details class="fold" id="about-more">
+    <details class="fold" id="about-more" open>
       <summary>Add a few words about them</summary>
       <div class="field wide">
         <label for="dedication">A dedication, if this book is a gift</label>

@@ -42,6 +42,7 @@ from app.models import (
     StoryEdition,
 )
 from app.models.labels import choices_for
+from app.moderation import name_issue
 from app.routes.auth import CurrentSessionDep
 from app.routes.book_access import new_book_edition
 from app.routes.book_access import user_id as _user_id
@@ -66,6 +67,17 @@ __all__ = ["router"]
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api", tags=["api"])
+
+
+@router.get("/name-check")
+def check_name(name: str = "") -> dict[str, str | None]:
+    """Why this name cannot be printed, asked before anything is paid for.
+
+    A blank name is fine: the book uses the story's own. The book's start and
+    the print order check again, so this is the early word, not the only one.
+    """
+    issue = name_issue(name) if name.strip() else None
+    return {"issue": issue.message if issue else None}
 
 
 @router.get("/settings-options")
@@ -321,6 +333,7 @@ async def _portrait_already_drawn(
 ) -> Draft | None:
     """A draft made from a saved book's portrait of this very photo, or None."""
     books = container.book_store
+
     def work() -> Draft | None:
         decoded = decode_upload(raw)
         portrait = portrait_from_a_book(

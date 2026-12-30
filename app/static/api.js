@@ -53,6 +53,7 @@ export function paintMissingPlate(storyKey) {
 /* The studio: comics, chosen takes, and the drafts behind them. */
 export function createStudioClient() {
   return {
+    checkName: (name) => getJson(`/api/name-check?${new URLSearchParams({ name })}`),
     cartoonify: (body) => postForm("/api/cartoonify", body),
     /* Keep the photo as the face reference with no cartoon: free, one step. */
     keepPhoto: (body) => postForm("/api/photo", body),

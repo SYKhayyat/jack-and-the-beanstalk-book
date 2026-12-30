@@ -33,6 +33,9 @@ const objectUrls = new Map();
 const busy = new Set();
 const expired = new Set();
 let leaving = false; // drawing what is left, then on to the book
+/* The server's word on the typed name, asked before anything is paid for. */
+let nameCheck = { name: "", issue: null };
+let nameTimer = null;
 
 const cameraDialog = document.getElementById("camera-dialog");
 const camera = createCameraSource(document.getElementById("camera-video"));
@@ -64,6 +67,7 @@ wireSavedChild();
 wireFooter();
 renderFooter();
 showStep(stepFromHash(), { initial: true });
+void checkName();
 
 /* --- small helpers --------------------------------------------------------- */
 
@@ -150,10 +154,38 @@ function starName() {
   return (draft.about?.about_name || "").trim();
 }
 
+function nameIssue() {
+  return nameCheck.name === starName() ? nameCheck.issue : null;
+}
+
+function namePending() {
+  return Boolean(starName()) && nameCheck.name !== starName();
+}
+
+/* The name as it may be shown on a cover: nothing until it has passed. */
+function printableName() {
+  return namePending() || nameIssue() ? "" : starName();
+}
+
+async function checkName() {
+  const name = starName();
+  if (!name) return;
+  let issue = null;
+  try {
+    issue = (await api.checkName(name)).issue;
+  } catch {
+    // Unreachable check: carry on, the book's start checks the name again.
+  }
+  if (name !== starName()) return;
+  nameCheck = { name, issue };
+  renderNameStep();
+  if (issue) showStep("name");
+}
+
 /* What a blank name becomes: Jack or Jane, Red. */
 function shownName() {
   const gender = starGender();
-  return starName() || (gender ? NAMES[gender] : "") || "the star";
+  return printableName() || (gender ? NAMES[gender] : "") || "the star";
 }
 
 function wireNameStep() {
@@ -180,6 +212,8 @@ function wireNameStep() {
     draft.about = { ...(draft.about || {}), about_name: nameInput.value };
     persist();
     renderNameStep();
+    clearTimeout(nameTimer);
+    nameTimer = setTimeout(() => void checkName(), 250);
   });
   for (const radio of document.querySelectorAll('input[name="photo_gender-star"]')) {
     radio.addEventListener("change", () => {
@@ -197,17 +231,21 @@ function renderNameStep() {
   const lockup = coverPreview.querySelector(".book-cover-lockup");
   const title = lockup.querySelector(".book-cover-title");
   const byline = lockup.querySelector(".book-cover-byline");
-  const coverName = starName() || (gender ? NAMES[gender] : "") || "";
+  const coverName = printableName() || (gender ? NAMES[gender] : "") || "";
   if (coverName) {
     title.textContent = coverPreview.dataset.title.replaceAll("{name}", coverName);
     if (byline) byline.textContent = coverPreview.dataset.byline.replaceAll("{name}", coverName);
   }
   const help = document.getElementById("star-name-help");
+  const issue = nameIssue();
   help.textContent =
-    !starName() && gender
+    issue ||
+    (!starName() && gender
       ? `Leave it blank and the book calls them ${NAMES[gender]}.`
-      : "It goes on the cover and through the story.";
-  document.getElementById("name-next").disabled = !gender;
+      : "It goes on the cover and through the story.");
+  help.classList.toggle("error", Boolean(issue));
+  nameInput.setAttribute("aria-invalid", String(Boolean(issue)));
+  document.getElementById("name-next").disabled = !gender || Boolean(issue) || namePending();
   for (const node of document.querySelectorAll('[data-role="star-name"]')) node.textContent = name;
   const love = action(sectionEls.get("star"), "love");
   if (love) {
@@ -225,12 +263,12 @@ function stepFromHash() {
 /* The furthest step the visitor may be on right now. */
 function reachable(step) {
   if (step === "name") return true;
-  if (!starGender()) return false;
+  if (!starGender() || nameIssue()) return false;
   return true;
 }
 
 function firstUnfinished() {
-  if (!starGender()) return "name";
+  if (!starGender() || nameIssue()) return "name";
   if (!draft.sections.star?.chosenId) return "photo";
   return STEPS.includes("friends") ? "friends" : "photo";
 }

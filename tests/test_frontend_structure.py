@@ -247,35 +247,16 @@ def test_each_finished_picture_arrives_in_the_page_map_as_it_finishes() -> None:
     )
 
 
-def test_the_reader_never_says_how_many_tries_a_picture_took(book_html: str) -> None:
-    """B6/U1: a redraw is the quality loop's business, not the reader's.
+def test_the_reader_says_how_many_attempts_a_picture_took(book_html: str) -> None:
+    """The assignment requires the attempt count in the UI.
 
-    No chip beside the page number, no count on a page-map tile, no "Redrawn
-    once", and a page being redrawn reads exactly like a page being drawn: a
-    visitor judges the picture in front of them. The record of every attempt
-    stays on the operator's book page (GET /admin/books/{id}).
+    One quiet line beside the page's name, not the old chip and tile badges.
     """
     source = _strip_js_comments(_read("book-live.js"))
-    for gone in (
-        "attempt-chip",
-        "map-attempts",
-        "map-try",
-        "redrawnWords",
-        "attemptsFrom",
-        "badgeAttempts",
-        "showAttempts",
-        "Redrawn",
-        "Best of",
-        "Passed its check",
-        "passed every check",
-        "${MAX_ATTEMPTS}",
-    ):
+    assert "`Attempt ${tries} of ${allowed}`" in source
+    assert 'id="tries-note"' in book_html
+    for gone in ("attempt-chip", "map-attempts", "map-try", "Best of"):
         assert gone not in source, f"the reader still says {gone!r}"
-    # A redraw is drawn, not described: the in-flight words do not change.
-    assert 'return stage === "reviewing" ? "checking it over" : "drawing it";' in source
-    assert 'id="attempt-chip"' not in book_html
-    css = _read("style.css")
-    assert "attempt-chip" not in css and ".map-try" not in css and ".map-attempts" not in css
 
 
 def test_replacing_a_face_names_the_slot_it_is_for() -> None:

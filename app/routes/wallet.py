@@ -269,6 +269,7 @@ def wallet_page(
                 for request_refund in refunds
             ],
             "payments_enabled": container.payments is not None,
+            "average_cost": _average_book_cost(container),
         },
     )
 
@@ -457,6 +458,17 @@ async def refund(container: ContainerDep, session: CurrentSessionDep) -> Redirec
         request_refund.id,
     )
     return _back("refund_pending" if container.payments.test_mode else "refund_requested")
+
+
+def _average_book_cost(container: Container) -> str:
+    """What drawing one book has cost on average, to show beside its fee.
+
+    Empty until a book has been measured: an average of nothing is not $0.
+    """
+    summary = container.costs.summary()
+    if not summary.books_measured or not summary.average_book_microusd:
+        return ""
+    return format_microusd(summary.average_book_microusd)
 
 
 def cost_panel(container: Container, price_cents: int) -> dict[str, object]:

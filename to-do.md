@@ -24,7 +24,7 @@ ask which item to take; do not silently pick from the queue.
 
 ## Hand-in links (all six must open in a private window)
 
-1. **Live site** — <https://jack-and-the-beanstalk-book.onrender.com/>
+1. **Live site** — <https://book.siachshai.online/>
 2. **GitHub repo (public)** — <https://github.com/SYKhayyat/jack-and-the-beanstalk-book>
 3. **This file** — <https://github.com/SYKhayyat/jack-and-the-beanstalk-book/blob/main/to-do.md>
 4. **Review log** — <https://github.com/SYKhayyat/jack-and-the-beanstalk-book/blob/main/review-log.md>
@@ -104,10 +104,9 @@ pass below. The script to paste is at the bottom of this file.
 - [x] Transaction history: every credit and debit, and what caused it.
 - [x] Cost tracking: every image call, redraw, quality check and portrait is
       logged with its provider, model and price in `api_calls`
-      (`app/services/costs.py`). The operator's status page shows the
-      average API spend per finished book next to the $0.99 and the
-      per-category breakdown. Not on `/wallet`: that page is the customer's,
-      and what a book costs to make is the operator's business. Agnes is $0, OpenAI is priced
+      (`app/services/costs.py`). `/wallet` shows the average API spend per
+      finished book next to the $0.99; the operator's status page adds the
+      per-category breakdown. Agnes is $0, OpenAI is priced
       from its published per-image table; `IMAGE_CALL_COST_USD` /
       `REVIEW_CALL_COST_USD` cover anything else.
 - [ ] Set `REVIEW_CALL_COST_USD=0.0011` on Render (the blueprint declares it)
@@ -213,13 +212,9 @@ $0.024 (≈2,150 reference-image tokens, ≈1,450 prompt tokens, 144 out).
       found.
 - [x] After 3 failures the best of the three is kept and marked best-effort.
 - [x] The attempt count is recorded for every picture: how many tries it took,
-      which one was kept, and whether it is best-effort. **Shown to the
-      operator, not to the reader** (AUDIT.md B6/U1, 11 Nov 2026): the chip
-      under the page ("Try 2 of 3", "Best of 3 tries"), the count on each
-      thumbnail and the in-flight "try 2 of 3" leaked the quality loop into a
-      child's book, so a visitor now judges the picture in front of them. The
-      record is still in the poll, in every page's `data-attempts`, and in
-      full on `/admin/books/{id}` — which is where it can be checked.
+      which one was kept, and whether it is best-effort. The reader shows
+      "Attempt 1 of 3" beside the page's name; the full record is on
+      `/admin/books/{id}`.
 
 ## Text must never hide the story
 
