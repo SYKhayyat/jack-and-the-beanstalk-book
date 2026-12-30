@@ -242,7 +242,9 @@ function renderNameStep() {
     issue ||
     (!starName() && gender
       ? `Leave it blank and the book calls them ${NAMES[gender]}.`
-      : "It goes on the cover and through the story.");
+      : starName() && !gender
+        ? "Now pick boy or girl below to go on."
+        : "It goes on the cover and through the story.");
   help.classList.toggle("error", Boolean(issue));
   nameInput.setAttribute("aria-invalid", String(Boolean(issue)));
   document.getElementById("name-next").disabled = !gender || Boolean(issue) || namePending();
@@ -644,7 +646,7 @@ async function makeComic(key, reasons = [], fresh = false) {
   const data = sectionData(key);
   busy.add(key);
   renderSection(key);
-  showMessage(key, reasons.length ? "Drawing it again, with those fixes…" : "Drawing the portrait. This takes a little while…");
+  showMessage(key, reasons.length ? "Drawing it again, with those fixes — about 15 seconds…" : "Drawing the portrait — about 15 seconds…");
   try {
     let photo = photos.get(key);
     if (!photo && data.generationId) photo = await api.draftPhoto(data.generationId);

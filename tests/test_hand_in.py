@@ -173,7 +173,7 @@ class TestHandInLinks:
 
     def test_the_three_deliverables_are_named(self) -> None:
         text = (PROJECT_ROOT / "to-do.md").read_text()
-        assert "https://jack-and-the-beanstalk-book.onrender.com/" in text
+        assert "https://book.siachshai.online/" in text
         assert "https://github.com/SYKhayyat/jack-and-the-beanstalk-book" in text
         assert "blob/main/to-do.md" in text
 

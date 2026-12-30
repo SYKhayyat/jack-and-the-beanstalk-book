@@ -79,3 +79,9 @@ Fix first:
 2. 113 s with no stage shown before drawing starts (UI, -3).
 3. Confirm "Stop sharing" and the 21-vs-24 page count by hand.
 4. Rerun the unmeasured lines in a private window in a browser that does not freeze.
+
+## Run 4 — 2026-12-30 (UTC) — reviewer: the class AI grader — evaluated from its report and the live server logs by Claude Sonnet 5.6
+**3.60 / 5** (version 1: 4.00). UX 4/5; spec 16 of 25. Live site https://book.siachshai.online/, commit cdf052e.
+From the logs: portrait answered in 16.4 s; the book took 242 s from start to complete (02:44:28 to 02:48:30), first page at about 89 s. The grader left before the first page, and reported the portrait as still drawing although it had been returned. Most picture calls came back in about 8 to 15 s, but starting them all took about 95 s and the server's event loop lagged up to 1.3 s: our reading is that the free plan's CPU is the limit (inferred, not profiled).
+Fixed after this run: the time-left estimate is back (removed one commit too early), the portrait says about how long it takes, random letters and numbers are refused as a name, the name step says boy or girl must be picked, and the wallet explains "Test credit".
+Not fixed: the speed itself. Not re-run by the grader yet.

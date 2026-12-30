@@ -19,7 +19,23 @@ from app.moderation import about_issues, first_issue_message, name_issue, text_i
 
 
 @pytest.mark.parametrize(
-    "name", ["Sarah", "Noa", "Jean-Luc", "O'Brien", "Mary Jane", "J. Smith", "noa", "איה"]
+    "name",
+    [
+        "Sarah",
+        "Noa",
+        "Jean-Luc",
+        "O'Brien",
+        "Mary Jane",
+        "J. Smith",
+        "noa",
+        "איה",
+        "Ng",
+        "Lynn",
+        "Krzysztof",
+        "Schmidt",
+        "Bjørn",
+        "Zoë",
+    ],
 )
 def test_a_real_sounding_name_is_accepted(name: str) -> None:
     assert name_issue(name) is None
@@ -36,7 +52,19 @@ def test_an_insult_or_epithet_is_not_a_name(name: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["A", "12345", "<script>", "name@example.com", "one two three four five six"]
+    "name",
+    [
+        "A",
+        "12345",
+        "<script>",
+        "name@example.com",
+        "one two three four five six",
+        "xqzzkkrtp123",
+        "xqzzkkrtp",
+        "Sam2",
+        "aaaa",
+        "hjkl",
+    ],
 )
 def test_something_that_is_not_a_name_is_refused(name: str) -> None:
     assert name_issue(name) is not None

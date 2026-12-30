@@ -457,7 +457,7 @@ function apply(payload) {
     // wait is named as preparing as well (todo 11-17 #2): it used to read
     // "0 of 21 pictures ready" and said nothing about what was going on.
     caption(
-      "Getting the pictures ready — this takes a bit.",
+      withTimeLeft("Getting the pictures ready.", payload),
       "Getting the pictures ready",
     );
   } else if (payload.phase === "assembling") {
@@ -478,12 +478,32 @@ function apply(payload) {
     const stage = stageWords(stages);
     caption(
       isWorking(payload, inFlight) || quietPolls < RESTING_AFTER_POLLS
-        ? `${stage} — ${tally}. This takes a bit.`
+        ? withTimeLeft(`${stage} — ${tally}.`, payload)
         : `${tally}. The pencil is resting for a moment — it picks up again on its own.`,
       `${stage} — ${tally}`,
     );
   }
   poll(0);
+}
+
+// How much of the typical time the countdown shows: a little under it.
+const SHOWN_SHARE = 0.9;
+
+/**
+ * The sentence with the time left after it. The server sends how long a new
+ * book typically takes and when this one started; without both (an edit, or
+ * too few books timed yet) no figure is made up.
+ */
+function withTimeLeft(sentence, payload) {
+  const expected = Number(payload.expected_seconds) * SHOWN_SHARE;
+  const started = Number(payload.job_started);
+  if (!(expected > 0) || !(started > 0)) return `${sentence} This takes a few minutes.`;
+  const left = expected - (Date.now() / 1000 - started);
+  if (left < -60) return sentence;
+  if (left <= 10) return `${sentence} Almost done.`;
+  if (left < 60) return `${sentence} About ${Math.ceil(left / 10) * 10} seconds left.`;
+  const minutes = Math.round(left / 60);
+  return `${sentence} About ${minutes} ${minutes === 1 ? "minute" : "minutes"} left.`;
 }
 
 /**

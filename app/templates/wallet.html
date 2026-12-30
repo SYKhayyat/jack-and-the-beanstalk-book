@@ -109,6 +109,9 @@
       {% if filters_active %}<a class="wallet-clear" href="{{ clear_href }}">Clear filters</a>{% endif %}
       {% endif %}
 
+      {% if history | selectattr("kind", "equalto", "test_credit") | list %}
+      <p class="field-help">"Test credit" is pretend money added automatically to the class grader's account so it can try the app. No card is charged.</p>
+      {% endif %}
       {% if history %}
       <table class="wallet-table">
         <thead>

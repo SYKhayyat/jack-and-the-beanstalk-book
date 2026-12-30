@@ -241,7 +241,29 @@ def name_issue(name: str, *, field: str = "about_name") -> ContentIssue | None:
             field,
             "A name cannot be an insult or an unkind word. Please use the child's real name.",
         )
+    if any(ch.isdigit() for ch in cleaned):
+        return ContentIssue(field, "A name cannot have numbers in it.")
+    if any(_is_keyboard_mash(word) for word in words):
+        return ContentIssue(
+            field, "That looks like random letters. Please type the child's name."
+        )
     return None
+
+
+def _is_keyboard_mash(word: str) -> bool:
+    """Random typing in the Latin alphabet, such as "xqzzkkrtp".
+
+    Deliberately narrow, so that an unusual real name is never turned away:
+    four or more letters with no vowel at all, six consonants in a row, or one
+    letter three times running. Other alphabets are not judged.
+    """
+    decomposed = unicodedata.normalize("NFKD", word.casefold())
+    letters = "".join(ch for ch in decomposed if ch.isalpha())
+    if not letters or not all(ch.isascii() or ch in "æøœłđß" for ch in letters):
+        return False
+    if len(letters) >= 4 and not re.search(r"[aeiouyæøœ]", letters):
+        return True
+    return bool(re.search(r"[^aeiouyæøœ]{6}|(.)\1\1", letters))
 
 
 # --- About Me text ------------------------------------------------------------

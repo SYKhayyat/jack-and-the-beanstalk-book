@@ -557,7 +557,7 @@ a line in one issue instead: [#34 "fix the prompt"](https://github.com/SYKhayyat
 ```text
 Storybook Studio — picture books starring your kid
 
-Live site: https://jack-and-the-beanstalk-book.onrender.com/
+Live site: https://book.siachshai.online/
 GitHub:    https://github.com/SYKhayyat/jack-and-the-beanstalk-book
 PDF made by the app: https://github.com/SYKhayyat/jack-and-the-beanstalk-book/blob/main/docs/sample-book.pdf
 To-do list: https://github.com/SYKhayyat/jack-and-the-beanstalk-book/blob/main/to-do.md
