@@ -153,9 +153,9 @@ async def cartoonify(
     # unreadable file never reaches the model, so it must not spend quota.
     raw = await _read_upload(photo, container)
     owner = _user_id(session)
-    if owner and not reasons and not fresh:
+    if not reasons and not fresh:
         reused = await _portrait_already_drawn(
-            container, raw, owner, edition, cast_key, settings
+            container, raw, owner or "", edition, cast_key, settings
         )
         if reused is not None:
             payload = _cartoon_payload(
@@ -321,9 +321,6 @@ async def _portrait_already_drawn(
 ) -> Draft | None:
     """A draft made from a saved book's portrait of this very photo, or None."""
     books = container.book_store
-    if not await asyncio.to_thread(books.books_of_story, owner, edition.key):
-        return None
-
     def work() -> Draft | None:
         decoded = decode_upload(raw)
         portrait = portrait_from_a_book(

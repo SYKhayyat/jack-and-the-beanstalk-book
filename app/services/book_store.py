@@ -397,8 +397,23 @@ class BookStore:
         """Store the cover's verdicts and which attempt was kept (T9)."""
         raise NotImplementedError
 
-    def books_of_story(self, user_id: str, story_key: str) -> list[str]:
-        """This account's books of one story, newest first (`reuse`)."""
+    def books_with_photo(
+        self, story_key: str, photo: bytes, *, character: str, user_id: str
+    ) -> list[str]:
+        """Books of one story made from this photo, anyone's (`reuse`).
+
+        `character` is a cast key, or "" for the star. This account's books come
+        first, then the newest.
+        """
+        raise NotImplementedError
+
+    def books_to_copy_from(
+        self, story_key: str, *, user_id: str, portrait: bytes
+    ) -> list[tuple[str, str | None]]:
+        """Books of one story, anyone's, with each star portrait's SHA-256.
+
+        Those with this portrait come first, then this account's, then the newest.
+        """
         raise NotImplementedError
 
     def finished_picture(self, book_id: str, page_number: int) -> StoredPicture | None:

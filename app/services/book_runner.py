@@ -104,7 +104,7 @@ from app.services.prompts import (
     render_book_page,
     scene_for,
 )
-from app.services.reuse import pictures_from_twins
+from app.services.reuse import pictures_from_books
 from app.services.reviewer import (
     ImageReviewer,
     ReviewAnswer,
@@ -1776,11 +1776,11 @@ class BookRunner:
             await paint()
             await self._stop_if_paused()
             to_render = [page for page in pages if page.number in target]
-            # Pictures an earlier book of this account already has, drawn from
+            # Pictures an earlier book already has, drawn from
             # the same inputs, are copied rather than drawn and paid for again.
             # A page the owner asked to have fixed is always drawn.
             donated = await asyncio.to_thread(
-                pictures_from_twins,
+                pictures_from_books,
                 self._book_store,
                 self._templates,
                 record,

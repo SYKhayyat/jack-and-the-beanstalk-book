@@ -19,11 +19,13 @@ download the PDF, or order a printed copy (sandbox only, nothing is printed).
 5. To print, the owner reviews and approves the PDF, gives a delivery address,
    sees the total and places the order with Lulu's sandbox.
 
-**Nothing is paid for twice.** Uploading the same photo again, signed in to the
-same account, returns the portrait already drawn at no charge. A matching new
-book (same name, story, look and portrait) copies the pages already drawn.
-"Just draw it again" asks for a new drawing. Pictures are never shared between
-accounts, and pictures that only passed as a best effort are not reused.
+**Nothing is drawn twice.** Uploading a photo that a saved book was made from
+returns the portrait already drawn, whichever account uploads it. A new book
+then copies every page whose story, look and faces match one already drawn:
+changing the name or the About page keeps them all, and changing one family
+member redraws only the pages they are on. "Just draw it again" asks for a new
+drawing. Only pictures are copied, never a name or any words, and pictures that
+only passed as a best effort are not reused.
 
 ## Business model
 

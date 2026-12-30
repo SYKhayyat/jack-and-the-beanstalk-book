@@ -84,26 +84,52 @@ def test_asking_for_another_drawing_draws_one(tmp_path: Path, seeded_template: P
         assert len(provider.requests) == drawn + 1
 
 
-def test_another_photo_or_account_is_drawn_anew(tmp_path: Path, seeded_template: Path) -> None:
+def test_another_photo_is_drawn_anew(tmp_path: Path, seeded_template: Path) -> None:
     with _site(tmp_path, seeded_template) as (client, provider):
         _sign_in(client, "parent")
         _book(client, _portrait(client))
         drawn = len(provider.requests)
 
         assert "reused" not in _portrait(client, make_photo_bytes(size=(640, 800)))
-        _sign_in(client, "stranger")
-        assert "reused" not in _portrait(client)
-        assert len(provider.requests) == drawn + 2
+        assert len(provider.requests) == drawn + 1
 
 
-def test_another_name_draws_its_own_pages(tmp_path: Path, seeded_template: Path) -> None:
+def test_another_account_with_the_same_photo_gets_the_pictures(
+    tmp_path: Path, seeded_template: Path
+) -> None:
+    with _site(tmp_path, seeded_template) as (client, provider):
+        _sign_in(client, "parent")
+        _book(client, _portrait(client))
+        drawn = len(provider.requests)
+
+        _sign_in(client, "grandparent")
+        again = _portrait(client)
+        assert again["reused"] is True
+        _book(client, again)
+        assert len(provider.requests) == drawn
+
+
+def test_another_name_keeps_every_picture(tmp_path: Path, seeded_template: Path) -> None:
     with _site(tmp_path, seeded_template) as (client, provider):
         _sign_in(client, "parent")
         _book(client, _portrait(client))
         drawn = len(provider.requests)
 
         _book(client, _portrait(client), name="Shai")
-        assert len(provider.requests) > drawn
+        assert len(provider.requests) == drawn
+
+
+def test_another_child_redraws_only_the_pages_with_the_child(
+    tmp_path: Path, seeded_template: Path
+) -> None:
+    with _site(tmp_path, seeded_template) as (client, provider):
+        _sign_in(client, "parent")
+        _book(client, _portrait(client))
+        first = len(provider.requests)
+
+        other = _portrait(client, make_photo_bytes(size=(640, 800), colour="#0a5aa0"))
+        _book(client, other)
+        assert len(provider.requests) - first < first
 
 
 def test_a_deleted_book_is_no_longer_reused(tmp_path: Path, seeded_template: Path) -> None:

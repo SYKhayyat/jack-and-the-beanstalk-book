@@ -91,6 +91,10 @@ class BlobStore(Protocol):
         """Store `data`; return the pointer to keep in the database."""
         ...
 
+    def encode(self, data: bytes) -> tuple[str, bytes]:
+        """(key, bytes to store) for `data`."""
+        ...
+
     def get(self, pointer: bytes) -> bytes:
         """The original bytes a pointer was made from."""
         ...
@@ -332,6 +336,18 @@ def stash(data: bytes) -> bytes:
     if store is None or is_pointer(data):
         return data
     return store.put(bytes(data))
+
+
+def stored_form(data: bytes) -> bytes:
+    """What `stash` would write for these bytes, without uploading them.
+
+    Keys are made from the content, so a query can find the rows that hold a
+    picture without reading any of them.
+    """
+    store = _store
+    if store is None or is_pointer(data):
+        return data
+    return _PREFIX + store.encode(data)[0].encode("ascii")
 
 
 class BlobRef(TypeDecorator[bytes]):

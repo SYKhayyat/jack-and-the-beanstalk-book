@@ -34,7 +34,7 @@ from sqlalchemy import insert as sa_insert
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
 
-from app.blobs import stash
+from app.blobs import stash, stored_form
 from app.db import (
     BookCharacterRow,
     BookPageRow,
@@ -330,18 +330,41 @@ class DatabaseBookStore(BookStore):
                 .limit(1)
             ).scalar_one_or_none()
 
-    def books_of_story(self, user_id: str, story_key: str) -> list[str]:
-        if not user_id:
-            return []
+    def books_with_photo(
+        self, story_key: str, photo: bytes, *, character: str, user_id: str
+    ) -> list[str]:
+        stored = stored_form(photo)
+        query = select(BookRow.id).where(BookRow.story_key == story_key)
+        if character:
+            query = query.join(BookCharacterRow, BookCharacterRow.book_id == BookRow.id).where(
+                BookCharacterRow.cast_key == character, BookCharacterRow.photo == stored
+            )
+        else:
+            query = query.where(BookRow.source_photo == stored)
         with self._engine.connect() as conn:
             return list(
                 conn.execute(
-                    select(BookRow.id)
-                    .where(BookRow.user_id == user_id, BookRow.story_key == story_key)
-                    .order_by(BookRow.created_at.desc())
-                    .limit(20)
+                    query.order_by(
+                        (BookRow.user_id == user_id).desc(), BookRow.created_at.desc()
+                    ).limit(20)
                 ).scalars()
             )
+
+    def books_to_copy_from(
+        self, story_key: str, *, user_id: str, portrait: bytes
+    ) -> list[tuple[str, str | None]]:
+        with self._engine.connect() as conn:
+            rows = conn.execute(
+                select(BookRow.id, BookRow.portrait_sha256)
+                .where(BookRow.story_key == story_key)
+                .order_by(
+                    (BookRow.portrait_sha256 == _sha(portrait)).desc(),
+                    (BookRow.user_id == user_id).desc(),
+                    BookRow.created_at.desc(),
+                )
+                .limit(40)
+            ).all()
+        return [(row.id, row.portrait_sha256) for row in rows]
 
     def finished_picture(self, book_id: str, page_number: int) -> StoredPicture | None:
         if page_number == COVER_PAGE:
