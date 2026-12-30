@@ -43,6 +43,8 @@ class ProviderName(StrEnum):
     MOCK = "mock"
     GEMINI = "gemini"
     OPENAI = "openai"
+    #: OpenAI's image models bought through OpenRouter.
+    OPENROUTER = "openrouter"
     AGNES = "agnes"
     #: Gemini at gemini.google.com in a local Chrome: free, slow, one machine.
     GEMINI_WEB = "gemini_web"
@@ -78,6 +80,19 @@ class Settings(BaseSettings):
     openai_api_key: str = Field(
         default="",
         description="OpenAI API key. Only needed for the openai provider.",
+    )
+    openrouter_api_key: str = Field(
+        default="",
+        description="OpenRouter API key. Only needed for the openrouter provider.",
+    )
+    openrouter_images_per_minute: int = Field(
+        default=0,
+        ge=0,
+        le=10_000,
+        description=(
+            "Images per minute the OpenRouter provider may start; 0 (the default) "
+            "is no pacing. It draws with OPENAI_MODEL at OPENAI_QUALITY."
+        ),
     )
     openai_model: str = Field(
         # Cheapest per-image figure OpenAI publishes: $0.00588 at quality=low.
@@ -771,7 +786,11 @@ class Settings(BaseSettings):
         Gemini in Chrome) are exempt: there is no money there to waste.
         Development may run unreviewed, because there is nothing to protect.
         """
-        paid = self.image_provider in {ProviderName.OPENAI, ProviderName.GEMINI}
+        paid = self.image_provider in {
+            ProviderName.OPENAI,
+            ProviderName.OPENROUTER,
+            ProviderName.GEMINI,
+        }
         if (
             self.is_production
             and paid
@@ -815,6 +834,7 @@ class Settings(BaseSettings):
         """
         return {
             ProviderName.OPENAI: self.openai_model,
+            ProviderName.OPENROUTER: self.openai_model,
             ProviderName.GEMINI: self.gemini_model,
             ProviderName.AGNES: self.agnes_model,
             ProviderName.GEMINI_WEB: "gemini-web",

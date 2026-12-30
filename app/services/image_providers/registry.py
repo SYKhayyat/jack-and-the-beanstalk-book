@@ -15,6 +15,7 @@ from app.services.image_providers.gemini import GeminiImageProvider
 from app.services.image_providers.gemini_web_provider import GeminiWebImageProvider
 from app.services.image_providers.mock import MockImageProvider
 from app.services.image_providers.openai_provider import OpenAIImageProvider
+from app.services.image_providers.openrouter_provider import OpenRouterImageProvider
 
 __all__ = ["KNOWN_PROVIDERS", "build_provider"]
 
@@ -24,6 +25,7 @@ KNOWN_PROVIDERS: dict[ProviderName, type[ImageProvider]] = {
     ProviderName.MOCK: MockImageProvider,
     ProviderName.GEMINI: GeminiImageProvider,
     ProviderName.OPENAI: OpenAIImageProvider,
+    ProviderName.OPENROUTER: OpenRouterImageProvider,
     ProviderName.AGNES: AgnesImageProvider,
     ProviderName.GEMINI_WEB: GeminiWebImageProvider,
 }
@@ -55,6 +57,16 @@ def build_provider(settings: Settings) -> ImageProvider:
             quality=settings.openai_quality,
             timeout_seconds=settings.generation_timeout_seconds,
             images_per_minute=settings.openai_images_per_minute,
+            plate_max_edge=settings.plate_max_edge,
+            reference_max_edge=settings.reference_max_edge,
+        )
+    if provider_cls is OpenRouterImageProvider:
+        return OpenRouterImageProvider(
+            api_key=settings.openrouter_api_key,
+            model=settings.openai_model,
+            quality=settings.openai_quality,
+            timeout_seconds=settings.generation_timeout_seconds,
+            images_per_minute=settings.openrouter_images_per_minute,
             plate_max_edge=settings.plate_max_edge,
             reference_max_edge=settings.reference_max_edge,
         )

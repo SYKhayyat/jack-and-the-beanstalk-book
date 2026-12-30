@@ -149,6 +149,10 @@ class OpenAIImageProvider(ImageProvider):
     """Image generation via OpenAI's GPT image models."""
 
     name = "openai"
+    #: How errors name this service.
+    label = "OpenAI"
+    #: None leaves the SDK's own default (and OPENAI_BASE_URL) in charge.
+    base_url: str | None = None
 
     def __init__(
         self,
@@ -190,6 +194,7 @@ class OpenAIImageProvider(ImageProvider):
             # On the client, so a slow generation aborts the socket instead of
             # leaving a thread running after the request has already timed out.
             timeout=timeout_seconds,
+            base_url=self.base_url,
             max_retries=0,  # no retry loop around a billable call
         )
         # Spaces calls under OpenAI's images-per-minute cap, so they wait here
@@ -249,19 +254,7 @@ class OpenAIImageProvider(ImageProvider):
             if clock is not None:
                 clock.pacing, clock.sent_at = False, time.monotonic()
             try:
-                return self._client.images.edit(
-                    model=self._model,
-                    # A single image is sent bare; several go as a list.
-                    image=references[0] if len(references) == 1 else references,
-                    prompt=request.prompt,
-                    size=size,
-                    quality=self._quality,
-                    output_format="png",
-                    # `input_fidelity` is deliberately omitted: OpenAI documents it
-                    # for gpt-image-1 and 1.5 only, and says to omit it for
-                    # gpt-image-2 and later. Facial fidelity is carried by the prompt.
-                    n=n,
-                )
+                return self._send(references, request.prompt, size, n)
             except Exception as exc:  # the SDK raises a wide range of exception types
                 delay = _rate_limit_delay(exc, attempt)
                 if delay is not None and attempt < _RATE_LIMIT_RETRIES:
@@ -276,8 +269,24 @@ class OpenAIImageProvider(ImageProvider):
                 # raw Authorization header, and `from None` stops that original
                 # message (secret included) from being printed in the traceback.
                 detail = redact(str(exc), (self._api_key,))
-                raise ProviderError(f"OpenAI request failed: {detail}") from None
+                raise ProviderError(f"{self.label} request failed: {detail}") from None
         raise AssertionError("unreachable")  # pragma: no cover
+
+    def _send(self, references: list[io.BytesIO], prompt: str, size: str, n: int) -> object:
+        """The one billable request, on the wire."""
+        return self._client.images.edit(
+            model=self._model,
+            # A single image is sent bare; several go as a list.
+            image=references[0] if len(references) == 1 else references,
+            prompt=prompt,
+            size=size,
+            quality=self._quality,
+            output_format="png",
+            # `input_fidelity` is deliberately omitted: OpenAI documents it
+            # for gpt-image-1 and 1.5 only, and says to omit it for
+            # gpt-image-2 and later. Facial fidelity is carried by the prompt.
+            n=n,
+        )
 
     def generate_candidates(self, request: ImageRequest, count: int) -> list[GeneratedImage]:
         """Return `count` alternatives from a single call, via OpenAI's `n`."""

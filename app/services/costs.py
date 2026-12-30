@@ -205,7 +205,7 @@ def image_call_price(settings: Settings) -> CallPrice:
     provider = settings.image_provider
     tokens: TokenRates | None = None
     listed: float | None
-    if provider == ProviderName.OPENAI:
+    if provider in {ProviderName.OPENAI, ProviderName.OPENROUTER}:
         model = f"{settings.openai_model} ({settings.openai_quality})"
         listed, tokens = None, OPENAI_IMAGE_TOKEN_RATES.get(settings.openai_model)
     elif provider == ProviderName.AGNES:

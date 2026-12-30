@@ -474,6 +474,7 @@ def _configure_logging(settings: Settings) -> None:
     install_secret_redaction(
         (
             settings.openai_api_key,
+            settings.openrouter_api_key,
             settings.gemini_api_key,
             settings.agnes_api_key,
             settings.app_password,

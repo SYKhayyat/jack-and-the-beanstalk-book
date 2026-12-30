@@ -39,6 +39,11 @@ services:
       - key: OPENAI_API_KEY
         sync: false
 
+      # Only for IMAGE_PROVIDER=openrouter (OpenAI's image models, billed to
+      # OpenRouter credit). OPENAI_API_KEY is still needed for the reviewer.
+      - key: OPENROUTER_API_KEY
+        sync: false
+
       # Defaults to mock in the app; set to "openai" (or "gemini") in the
       # dashboard once a key is in place. Agnes is refused here: local only (R3).
       - key: IMAGE_PROVIDER
