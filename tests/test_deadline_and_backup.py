@@ -17,9 +17,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from time import monotonic
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -27,6 +29,7 @@ import pytest
 from app.services.book_runner import BookRunner
 from app.services.concurrency import ConcurrencyGate
 from app.services.image_providers.base import ProviderError
+from app.services.image_providers.pacer import call_clock
 from tests.test_review_loop import ScriptedReviewer, artwork, grain, runner_with, said
 
 # --- the deadline ----------------------------------------------------------------
@@ -128,6 +131,7 @@ def _racer(*, limit: int = 2, backup_after: float = 0.05) -> BookRunner:
     runner._call_pool = ThreadPoolExecutor(max_workers=limit)
     runner._page_timeout = 10
     runner._backup_after = backup_after  # type: ignore[assignment]
+    runner._provider = SimpleNamespace(has_room=lambda: True)  # type: ignore[assignment]
     return runner
 
 
@@ -170,6 +174,42 @@ def test_a_slow_call_loses_to_its_backup_and_keeps_its_slot_until_it_ends(
     lines = [r.getMessage() for r in caplog.records if "book.backup_call" in r.getMessage()]
     assert any("outcome=started" in line for line in lines)
     assert any("outcome=backup_won" in line for line in lines)
+
+
+def test_time_spent_waiting_for_the_pacer_is_not_time_spent_slow() -> None:
+    """A paced call has not reached the model, so it earns no backup."""
+    calls = _Calls("first", "backup")
+
+    def paced() -> Any:
+        clock = call_clock.get()
+        assert clock is not None
+        clock.pacing = True
+        time.sleep(0.2)  # several backup times over, all of it in the queue
+        clock.pacing, clock.sent_at = False, time.monotonic()
+        calls.release[0].set()
+        return calls()
+
+    async def run() -> None:
+        runner = _racer(backup_after=0.05)
+        assert await runner._on_worker_thread_with_slot(paced) == "first"
+
+    asyncio.run(run())
+    assert calls.started == 1
+
+
+def test_no_backup_is_started_while_the_pacer_is_full() -> None:
+    calls = _Calls("first", "backup")
+
+    async def run() -> None:
+        runner = _racer()
+        runner._provider = SimpleNamespace(has_room=lambda: False)  # type: ignore[assignment]
+        race = asyncio.create_task(runner._on_worker_thread_with_slot(calls))
+        await asyncio.sleep(0.15)
+        calls.release[0].set()
+        assert await race == "first"
+
+    asyncio.run(run())
+    assert calls.started == 1
 
 
 def test_a_call_back_before_the_backup_time_needs_no_backup() -> None:

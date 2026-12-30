@@ -46,7 +46,7 @@ from app.services.image_providers.base import (
     ProviderUnavailable,
     TokenUsage,
 )
-from app.services.image_providers.pacer import ImagePacer
+from app.services.image_providers.pacer import ImagePacer, call_clock
 from app.services.media import FAST_PNG_LEVEL, ShrunkCache
 
 __all__ = ["OpenAIImageProvider", "Quality", "size_for_aspect_ratio"]
@@ -200,6 +200,9 @@ class OpenAIImageProvider(ImageProvider):
     def health_check(self) -> tuple[bool, str]:
         return True, f"openai ready (model={self._model}, quality={self._quality})"
 
+    def has_room(self) -> bool:
+        return self._pacer is None or self._pacer.has_room()
+
     def generate(self, request: ImageRequest) -> GeneratedImage:
         return self._extract_images(self._call(request, n=1), expected=1)[0]
 
@@ -236,10 +239,15 @@ class OpenAIImageProvider(ImageProvider):
         )
 
         for attempt in range(_RATE_LIMIT_RETRIES + 1):
+            clock = call_clock.get()
             if self._pacer is not None:
+                if clock is not None:
+                    clock.pacing = True
                 waited = self._pacer.acquire(n)
                 if waited >= 1:
                     logger.info("openai.paced label=%s waited=%.1fs", request.label, waited)
+            if clock is not None:
+                clock.pacing, clock.sent_at = False, time.monotonic()
             try:
                 return self._client.images.edit(
                     model=self._model,

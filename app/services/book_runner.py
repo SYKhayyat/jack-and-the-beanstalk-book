@@ -76,6 +76,7 @@ from app.services.image_providers.base import (
     ImageProvider,
     ImageRequest,
 )
+from app.services.image_providers.pacer import CallClock, call_clock
 from app.services.image_review import Tier1Review
 from app.services.media import media_type_for
 from app.services.memory import release_memory
@@ -2534,27 +2535,31 @@ class BookRunner:
         async with self._gate.lease(timeout=self._page_timeout) as slot:
             if on_slot is not None:
                 await on_slot()
-            hop = asyncio.create_task(self._model_call(work))
+            clock = CallClock()
+            hop = asyncio.create_task(self._model_call(work, clock))
             try:
                 return await asyncio.wait_for(
-                    self._first_back(work, hop), timeout=self._page_timeout
+                    self._first_back(work, hop, clock), timeout=self._page_timeout
                 )
             finally:
                 if not hop.done():
                     _hand_slot_to_worker(slot, hop)
 
-    async def _model_call(self, work: Callable[[], _T]) -> _T:
+    async def _model_call(self, work: Callable[[], _T], clock: CallClock | None = None) -> _T:
         """One blocking model call on the runner's call pool, with this context.
 
         `contextvars` are copied in, as `asyncio.to_thread` would: the cost
         scope that meters the call lives in them.
         """
         context = contextvars.copy_context()
+        context.run(call_clock.set, clock)
         return await asyncio.get_running_loop().run_in_executor(
             self._call_pool, partial(context.run, work)
         )
 
-    async def _first_back(self, work: Callable[[], _T], hop: asyncio.Task[_T]) -> _T:
+    async def _first_back(
+        self, work: Callable[[], _T], hop: asyncio.Task[_T], clock: CallClock
+    ) -> _T:
         """`hop`'s result, or that of an identical backup call if it is back first (A2).
 
         One call in a book now and then hangs for most of a minute while the
@@ -2569,12 +2574,22 @@ class BookRunner:
         the other one is waited for, and only when both have failed is the
         first call's error raised. The call that loses keeps running on its
         thread; it is never cancelled, because a thread cannot be.
+
+        The time counts from when the request went out, not from when it began
+        waiting for the images-per-minute pacer, and no backup is started while
+        the pacer is full: it would only queue, be paid for, and delay others.
         """
         if self._backup_after <= 0:
             return await asyncio.shield(hop)
-        done, _ = await asyncio.wait({hop}, timeout=self._backup_after)
-        if done:
-            return hop.result()
+        wait = float(self._backup_after)
+        while wait > 0:
+            done, _ = await asyncio.wait({hop}, timeout=wait)
+            if done:
+                return hop.result()
+            wait = clock.seconds_until(self._backup_after)
+        if not self._provider.has_room():
+            logger.info("book.backup_call outcome=skipped reason=paced")
+            return await asyncio.shield(hop)
         backup_slot = await self._gate.try_take()
         if backup_slot is None:
             logger.info("book.backup_call outcome=skipped reason=gate_full")

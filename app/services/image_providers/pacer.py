@@ -13,9 +13,36 @@ from __future__ import annotations
 import time
 from collections import deque
 from collections.abc import Callable
+from contextvars import ContextVar
 from threading import Lock
 
-__all__ = ["ImagePacer"]
+__all__ = ["CallClock", "ImagePacer", "call_clock"]
+
+
+class CallClock:
+    """When one model call really went out, for whoever is timing it.
+
+    A call waiting here for room has not reached the model, so it is not slow.
+    """
+
+    def __init__(self) -> None:
+        self.pacing = False
+        self.sent_at: float | None = None
+
+    def seconds_until(self, age: float, *, now: float | None = None) -> float:
+        """How long until the request has been out `age` seconds; 0 if it has.
+
+        A call that never reports (another provider) counts as already old.
+        """
+        if self.pacing:
+            return age
+        if self.sent_at is None:
+            return 0.0
+        return max(age - ((time.monotonic() if now is None else now) - self.sent_at), 0.0)
+
+
+#: The clock of the call running in this context, if anyone is timing it.
+call_clock: ContextVar[CallClock | None] = ContextVar("call_clock", default=None)
 
 
 class ImagePacer:
@@ -37,6 +64,12 @@ class ImagePacer:
         self._sleep = sleep
         self._starts: deque[float] = deque()
         self._lock = Lock()
+
+    def has_room(self) -> bool:
+        """Whether one image could start now without waiting."""
+        with self._lock:
+            cutoff = self._clock() - self.window_seconds
+            return sum(start > cutoff for start in self._starts) < self.limit
 
     def acquire(self, images: int = 1) -> float:
         """Block until `images` may start; return the seconds spent waiting."""

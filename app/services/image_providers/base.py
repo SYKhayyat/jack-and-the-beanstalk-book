@@ -86,6 +86,10 @@ class ImageProvider(ABC):
 
     name: str
 
+    def has_room(self) -> bool:
+        """Whether a call made now would go out at once (no rate pacing)."""
+        return True
+
     @abstractmethod
     def generate(self, request: ImageRequest) -> GeneratedImage:
         """Generate one image, or raise `ProviderError`.
